@@ -177,6 +177,8 @@
                             <div class="input-group"><label>Price (PKR) *</label><input type="number" class="neu-input" id="prodPrice" required placeholder="e.g. 145000"></div>
                             <div class="input-group"><label>Stock Qty *</label><input type="number" class="neu-input" id="prodStock" required value="5"></div>
                             <div class="input-group"><label>Emoji Icon</label><input class="neu-input" id="prodIcon" value="📱"></div>
+                            <div class="input-group"><label>Model</label><input class="neu-input" id="prodModel" placeholder="e.g. A2638, 256GB"></div>
+                            <div class="input-group"><label>Asli Photos (3 tak)</label><input type="file" class="neu-input" id="prodPhotos" accept="image/*" multiple onchange="pickPhotos(this)"><div id="photoPreview" style="display:flex;gap:8px;margin-top:8px;"></div></div>
                             <div class="input-group"><label>Badge Text</label><input class="neu-input" id="prodBadge" value="New Arrival"></div>
                         </div>
                         <div class="input-group"><label>Description *</label><textarea class="neu-textarea" id="prodDesc" required placeholder="Short customer-facing description"></textarea></div>
@@ -316,12 +318,27 @@
             updateStats();
             const prods = AlqabDB.getProducts();
             document.getElementById('adminProductsList').innerHTML = prods.map(p=>`<div class="item-row">
-                <div><strong>${p.icon||'📱'} ${p.name}</strong> <span class="badge">${p.cat}</span><br><span style="font-size:12px;color:var(--text-secondary);">${AlqabDB.formatPKR(p.price)} | Stock: ${p.stock}</span></div>
+                <div><strong>${p.images&&p.images[0]?`<img src="${p.images[0]}" style="width:48px;height:48px;object-fit:cover;vertical-align:middle;border-radius:8px;">`:(p.icon||'📱')} ${p.name} ${p.model||''}</strong> <span class="badge">${p.cat}</span><br><span style="font-size:12px;color:var(--text-secondary);">${AlqabDB.formatPKR(p.price)} | Stock: ${p.stock}</span></div>
                 <div style="display:flex;gap:8px;"><button class="btn-neu" onclick="editProduct(${p.id})">✎ Edit</button><button class="btn-danger" onclick="deleteProduct(${p.id})">🗑 Delete</button></div>
             </div>`).join('');
         }
+        let picked = [], busy = false;
+        const showPicked = list => document.getElementById('photoPreview').innerHTML = list.map(s => `<img src="${s}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;">`).join('');
+        async function shrink(file) {
+            const img = await createImageBitmap(file), k = Math.min(1, 700 / Math.max(img.width, img.height));
+            const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
+            const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+            return c.toDataURL('image/jpeg', 0.7);
+        }
+        async function pickPhotos(input) {
+            busy = true;
+            try { picked = await Promise.all([...input.files].slice(0, 3).map(shrink)); showPicked(picked); }
+            catch (err) { picked = []; input.value = ''; showPicked([]); alert('Photo nahi khuli. JPG ya PNG photo chunein.'); }
+            busy = false;
+        }
         function saveProduct(e) {
             e.preventDefault(); playClick();
+            if (busy) return showToast('Photo tayyar ho rahi hai, dobara Save dabayein');
             const prods = AlqabDB.getProducts(), eid = document.getElementById('editProdId').value;
             const obj = {
                 id: eid ? Number(eid) : Date.now(),
@@ -336,6 +353,10 @@
                 photos: [{emoji:document.getElementById('prodIcon').value.trim()||'📱', title:'Main View', note:'Verified stock'}],
                 reviews: []
             };
+            const old = prods.find(x=>x.id===obj.id) || {};
+            obj.reviews = old.reviews || [];
+            obj.model = document.getElementById('prodModel').value.trim();
+            obj.images = picked.length ? picked : (old.images || []);
             if(eid){ const i=prods.findIndex(x=>x.id===Number(eid)); if(i>=0) prods[i]=Object.assign({},prods[i],obj); }
             else prods.unshift(obj);
             AlqabDB.saveProducts(prods); resetProdForm(); renderAdminProducts(); showToast('Product saved! Updated live in store.');
@@ -343,6 +364,8 @@
         function editProduct(id) {
             const p = AlqabDB.getProducts().find(x=>x.id===id); if(!p) return;
             document.getElementById('editProdId').value = p.id;
+            picked = []; document.getElementById('prodPhotos').value = ''; showPicked(p.images || []);
+            document.getElementById('prodModel').value = p.model || '';
             document.getElementById('prodFormTitle').textContent = 'Edit Product: ' + p.name;
             document.getElementById('prodName').value = p.name;
             document.getElementById('prodCat').value = p.cat;
@@ -358,7 +381,7 @@
             if(!confirm('Delete this product?')) return;
             AlqabDB.saveProducts(AlqabDB.getProducts().filter(p=>p.id!==id)); renderAdminProducts(); showToast('Product deleted');
         }
-        function resetProdForm() { document.getElementById('productForm').reset(); document.getElementById('editProdId').value=''; document.getElementById('prodFormTitle').textContent='Add New Product'; }
+        function resetProdForm() { picked = []; showPicked([]); document.getElementById('productForm').reset(); document.getElementById('editProdId').value=''; document.getElementById('prodFormTitle').textContent='Add New Product'; }
         function loadSettingsForm() {
             const s = AlqabDB.getSettings();
             document.getElementById('setShopName').value = s.SHOP_NAME;

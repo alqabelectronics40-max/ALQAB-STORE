@@ -253,6 +253,7 @@
         }
         @media (max-width: 400px) { .products-grid { grid-template-columns: 1fr; } }
     </style>
+<style>.gallery-main-icon img{max-width:100%;max-height:260px;object-fit:contain}.thumb-card img{width:60px;height:60px;object-fit:cover}</style>
 </head>
 <body>
     <canvas id="liquidWipeLayer"></canvas>
@@ -521,7 +522,7 @@
                     <div>
                         <div class="product-icon-wrap">
                             <span class="badge-pill">${p.badge||'New'}</span>
-                            <span>${p.icon||'📱'}</span>
+                            <span>${p.images&&p.images[0]?`<img src="${p.images[0]}" alt="" style="width:100%;height:160px;object-fit:contain;">`:(p.icon||'📱')}</span>
                             <span class="stock-tag">${p.stock>0?'In Stock':'Out'}</span>
                         </div>
                         <div class="product-cat">${p.cat}</div>
@@ -538,13 +539,13 @@
         }
         function openDetailModal(id, pIdx=0) {
             const p = products.find(i=>i.id===id); if(!p) return;
-            const photos = (p.photos && p.photos.length) ? p.photos : [{emoji:p.icon||'📱', title:p.name, note:p.cat}];
+            const photos = (p.images && p.images.length) ? p.images.map(src=>({emoji:`<img src="${src}" alt="">`, title:p.name, note:p.model||''})) : (p.photos && p.photos.length) ? p.photos : [{emoji:p.icon||'📱', title:p.name, note:p.cat}];
             const cur = photos[pIdx]||photos[0], revs=getAllReviews(p), r=getAvgRating(p);
             const wa = `https://wa.me/${AlqabDB.normalizePKPhone(settings.SHOP_WHATSAPP)}?text=${encodeURIComponent('Hello '+settings.SHOP_NAME+', I want details about '+p.name+' ('+AlqabDB.formatPKR(p.price)+')')}`;
             document.getElementById('detailModalContent').innerHTML = `
                 <button class="modal-close" onclick="playClickSound('soft');closeDetailModal()">✕</button>
                 <div class="product-cat">${p.cat} • ${p.badge||'New'}</div>
-                <h2 style="font-size:22px;font-weight:800;margin-bottom:6px;">${p.name}</h2>
+                <h2 style="font-size:22px;font-weight:800;margin-bottom:6px;">${p.name}</h2>${p.model?`<div>Model: <strong>${p.model}</strong></div>`:''}
                 <div class="rating-mini" style="margin-bottom:14px;">${r.avg?`<span class="stars">${starsTxt(r.avg)}</span><strong>${r.avg}/5</strong> (${r.count})`:'No reviews yet'}</div>
                 <div class="gallery-stage"><div class="gallery-main-icon">${cur.emoji}</div><strong>${cur.title}</strong><div style="font-size:11px;color:var(--text-secondary);">${cur.note}</div></div>
                 <div class="thumbs-row">${photos.map((ph,i)=>`<div class="thumb-card ${i===pIdx?'active':''}" onclick="openDetailModal(${p.id},${i})"><div>${ph.emoji}</div><div style="font-size:11px;font-weight:700;">Photo ${i+1}</div></div>`).join('')}</div>
