@@ -1,16 +1,13 @@
-/* ALQAB MOBILE — Shared Store & Admin Configuration
-   Change ADMIN_EMAIL, ADMIN_PASSWORD, SHOP_WHATSAPP, and payment numbers here.
-   Both index.html and admin.html share localStorage keys automatically! */
+/* ALQAB MOBILE - configuration + Firebase data layer */
 
 window.ALQAB_CONFIG = {
     SHOP_NAME: 'ALQAB MOBILE',
     SHOP_TAGLINE: 'Online Customer Store',
-    ADMIN_EMAIL: 'admin@alqabmobile.com', // Apni email yahan change kar sakte hain
-    ADMIN_PASSWORD: 'admin123',            // Default password (admin panel se login karke change kar sakte hain)
-    SHOP_WHATSAPP: '923001234567',         // Apna WhatsApp number (92 ke sath, bina +)
-    JAZZCASH_NUMBER: '0300-1234567',
-    EASYPAISA_NUMBER: '0300-1234567',
-    BANK_DETAILS: 'Account Title: ALQAB MOBILE | Bank: UBL Digital | IBAN: PK00UNIL0000000000000000',
+    ADMIN_EMAIL: 'alqabelectronics40@gmail.com',
+    SHOP_WHATSAPP: '923215047066',
+    JAZZCASH_NUMBER: '03215047066',
+    EASYPAISA_NUMBER: '',
+    BANK_DETAILS: '',
     DELIVERY_TEXT: '7 to 10 days'
 };
 
@@ -25,10 +22,7 @@ window.ALQAB_DEFAULT_PRODUCTS = [
             { emoji: '✨', title: 'Rear Glass & Dual Camera', note: '12MP dual cameras with clean glass finish' },
             { emoji: '🔋', title: 'Battery & Port Check', note: '90%+ battery health & lightning port verified' }
         ],
-        reviews: [
-            { user: 'Usman Tariq', rating: 5, comment: 'PTA approved and Face ID works fast. Packaging was very safe.' },
-            { user: 'Hamza Khan', rating: 5, comment: 'Clean unit, delivered on time and matches description.' }
-        ]
+        reviews: []
     },
     {
         id: 2, name: 'Ultra Smart Watch', cat: 'Watches', price: 4500, stock: 12, icon: '⌚',
@@ -40,9 +34,7 @@ window.ALQAB_DEFAULT_PRODUCTS = [
             { emoji: '🎛️', title: 'Side Buttons & Speaker', note: 'Built-in mic & speaker for Bluetooth calls' },
             { emoji: '📦', title: 'In The Box', note: 'Smart watch body, sport strap & wireless dock' }
         ],
-        reviews: [
-            { user: 'Bilal Ahmed', rating: 4, comment: 'Call sound is clear and battery easily lasts 2 days.' }
-        ]
+        reviews: []
     },
     {
         id: 3, name: '65W Fast Charger', cat: 'Accessories', price: 2200, stock: 25, icon: '🔌',
@@ -54,9 +46,7 @@ window.ALQAB_DEFAULT_PRODUCTS = [
             { emoji: '⚡', title: 'PD Fast Output', note: 'Quickly tops up phones & tablets safely' },
             { emoji: '🧵', title: 'Cable & Finish', note: 'Tangle-resistant high-current cable included' }
         ],
-        reviews: [
-            { user: 'Zainab Noor', rating: 5, comment: 'Charges my phone very quickly without getting overly hot.' }
-        ]
+        reviews: []
     },
     {
         id: 4, name: 'AirPods Pro 2nd Gen', cat: 'Accessories', price: 3800, stock: 18, icon: '🎧',
@@ -68,9 +58,7 @@ window.ALQAB_DEFAULT_PRODUCTS = [
             { emoji: '🔊', title: 'Audio Clarity', note: 'Balanced bass and clear voice pickup' },
             { emoji: '🔋', title: 'Case Backup', note: 'Multiple charges from compact pocket case' }
         ],
-        reviews: [
-            { user: 'Daniyal Mir', rating: 4, comment: 'Good sound for the price and connects quickly.' }
-        ]
+        reviews: []
     },
     {
         id: 5, name: 'iPhone X OLED Panel', cat: 'Parts', price: 11500, stock: 7, icon: '🖥️',
@@ -82,9 +70,7 @@ window.ALQAB_DEFAULT_PRODUCTS = [
             { emoji: '🧩', title: 'Flex Cables & Connectors', note: 'Clean flex ribbons ready for technician install' },
             { emoji: '✅', title: 'Quality Check', note: 'Tested for dead pixels & uniform brightness' }
         ],
-        reviews: [
-            { user: 'Yasir Mahmood', rating: 5, comment: 'Touch response is super smooth and colors look great.' }
-        ]
+        reviews: []
     },
     {
         id: 6, name: 'MagSafe Silicone Case', cat: 'Accessories', price: 1200, stock: 30, icon: '🛡️',
@@ -97,70 +83,64 @@ window.ALQAB_DEFAULT_PRODUCTS = [
             { emoji: '📷', title: 'Camera Lip Guard', note: 'Raised rim around camera module' }
         ],
         reviews: []
-    },
-    {
-        id: 7, name: 'Classic Quartz Watch', cat: 'Watches', price: 3200, stock: 9, icon: '⏱️',
-        badge: 'Classic',
-        desc: 'Clean minimalist dial with everyday water resistance and comfortable strap.',
-        specs: 'Movement: Quartz | Style: Minimalist Dress/Casual | Strap: Comfortable fit',
-        photos: [
-            { emoji: '⏱️', title: 'Dial & Hands', note: 'Clean markers with easy-to-read face' },
-            { emoji: '✨', title: 'Case & Crown', note: 'Sleek profile that fits under a cuff' },
-            { emoji: '🎁', title: 'Gift Ready', note: 'Great everyday watch or gift option' }
-        ],
-        reviews: []
-    },
-    {
-        id: 8, name: 'Samsung A54 5G', cat: 'Phones', price: 89000, stock: 4, icon: '📲',
-        badge: 'Box Pack',
-        desc: '8GB RAM / 256GB storage, smooth high-refresh display & versatile triple camera.',
-        specs: 'Memory: 8GB / 256GB | Display: Super AMOLED | Network: 5G Ready',
-        photos: [
-            { emoji: '📲', title: 'Front Screen View', note: 'Vibrant display with slim bezels' },
-            { emoji: '📸', title: 'Triple Camera Layout', note: 'Floating camera lenses on clean back' },
-            { emoji: '📦', title: 'Complete Set', note: 'Includes box & standard accessories' }
-        ],
-        reviews: [
-            { user: 'Adnan Raza', rating: 5, comment: 'Smooth performance and very good camera quality.' }
-        ]
     }
 ];
 
+firebase.initializeApp({
+    apiKey: "AIzaSyCnNxjJmIkiy018YRg1IcWJ5FKitWZGBpE",
+    authDomain: "alqab-store.firebaseapp.com",
+    projectId: "alqab-store",
+    storageBucket: "alqab-store.firebasestorage.app",
+    messagingSenderId: "909460672428",
+    appId: "1:909460672428:web:53a3afdc371981f357b409"
+});
+const fdb = firebase.firestore();
+const cache = { products: [], orders: [], settings: {}, admin: false };
+const fail = e => { console.error(e); alert('Save/load failed: ' + e.message); };
+function sync(col, before, after) {
+    after.forEach(x => {
+        const old = before.find(o => String(o.id) === String(x.id));
+        if (JSON.stringify(old) !== JSON.stringify(x)) fdb.collection(col).doc(String(x.id)).set(x).catch(fail);
+    });
+    before.filter(o => !after.some(x => String(x.id) === String(o.id)))
+        .forEach(o => fdb.collection(col).doc(String(o.id)).delete().catch(fail));
+}
+const copy = v => JSON.parse(JSON.stringify(v));
 window.AlqabDB = {
-    getSettings() {
-        const saved = JSON.parse(localStorage.getItem('alqab_settings') || 'null');
-        return Object.assign({}, window.ALQAB_CONFIG, saved || {});
+    onChange() {},
+    getSettings() { return Object.assign({}, window.ALQAB_CONFIG, cache.settings); },
+    saveSettings(obj) { cache.settings = obj; fdb.doc('settings/shop').set(obj).catch(fail); },
+    getProducts() { return copy(cache.products); },
+    saveProducts(list) { const before = cache.products; cache.products = copy(list); sync('products', before, list); },
+    getOrders() { return cache.admin ? copy(cache.orders) : JSON.parse(localStorage.getItem('alqab_cust_orders') || '[]'); },
+    saveOrders(list) { const before = cache.orders; cache.orders = copy(list); sync('orders', before, list); },
+    async placeOrder(order) {
+        await fdb.collection('orders').doc(order.id).set(order);
+        const mine = this.getOrders(); mine.unshift(order);
+        localStorage.setItem('alqab_cust_orders', JSON.stringify(mine));
     },
-    saveSettings(obj) {
-        localStorage.setItem('alqab_settings', JSON.stringify(obj));
+    async startAdmin() {
+        cache.admin = true;
+        const first = await fdb.collection('products').limit(1).get();
+        const shop = await fdb.doc('settings/shop').get();
+        if (first.empty && !shop.exists) {
+            const b = fdb.batch();
+            window.ALQAB_DEFAULT_PRODUCTS.forEach(p => b.set(fdb.collection('products').doc(String(p.id)), p));
+            b.set(fdb.doc('settings/shop'), window.ALQAB_CONFIG);
+            await b.commit();
+        }
+        fdb.collection('orders').onSnapshot(s => {
+            cache.orders = s.docs.map(d => d.data()).sort((a, b) => b.createdAt - a.createdAt);
+            this.onChange();
+        }, fail);
     },
-    getProducts() {
-        const saved = JSON.parse(localStorage.getItem('alqab_products') || 'null');
-        if (saved && Array.isArray(saved) && saved.length > 0) return saved;
-        localStorage.setItem('alqab_products', JSON.stringify(window.ALQAB_DEFAULT_PRODUCTS));
-        return JSON.parse(JSON.stringify(window.ALQAB_DEFAULT_PRODUCTS));
-    },
-    saveProducts(list) {
-        localStorage.setItem('alqab_products', JSON.stringify(list));
-    },
-    getOrders() {
-        return JSON.parse(localStorage.getItem('alqab_cust_orders') || '[]');
-    },
-    saveOrders(list) {
-        localStorage.setItem('alqab_cust_orders', JSON.stringify(list));
-    },
-    getReviews() {
-        return JSON.parse(localStorage.getItem('alqab_cust_reviews') || '{}');
-    },
-    saveReviews(obj) {
-        localStorage.setItem('alqab_cust_reviews', JSON.stringify(obj));
-    },
-    formatPKR(num) {
-        return 'Rs. ' + Number(num || 0).toLocaleString('en-PK');
-    },
+    getReviews() { return JSON.parse(localStorage.getItem('alqab_cust_reviews') || '{}'); },
+    saveReviews(obj) { localStorage.setItem('alqab_cust_reviews', JSON.stringify(obj)); },
+    formatPKR(num) { return 'Rs. ' + Number(num || 0).toLocaleString('en-PK'); },
     normalizePKPhone(phone) {
-        let digits = String(phone || '').replace(/\D/g, '');
-        if (digits.startsWith('03')) digits = '92' + digits.slice(1);
-        return digits;
+        let d = String(phone || '').replace(/\D/g, '');
+        return d.startsWith('03') ? '92' + d.slice(1) : d;
     }
 };
+fdb.collection('products').onSnapshot(s => { cache.products = s.docs.map(d => d.data()).sort((a, b) => b.id - a.id); AlqabDB.onChange(); }, console.error);
+fdb.doc('settings/shop').onSnapshot(s => { cache.settings = s.data() || {}; AlqabDB.onChange(); }, console.error);

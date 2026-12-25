@@ -109,13 +109,8 @@
         <div class="login-card">
             <div class="login-logo"><img src="./logo.svg" alt="ALQAB"></div>
             <h1 style="font-size:24px;font-weight:800;margin-bottom:4px;">ALQAB Admin Login</h1>
-            <p style="font-size:13px;color:var(--text-secondary);margin-bottom:22px;">Enter your admin email and password to manage products &amp; orders.</p>
-            <form onsubmit="handleLogin(event)">
-                <div class="input-group"><label>Admin Email</label><input type="email" class="neu-input" id="loginEmail" required placeholder="admin@alqabmobile.com"></div>
-                <div class="input-group"><label>Password</label><input type="password" class="neu-input" id="loginPass" required placeholder="Enter password"></div>
-                <button type="submit" class="btn-accent" style="width:100%;justify-content:center;margin-top:8px;">Sign In to Admin Panel →</button>
-            </form>
-            <p style="font-size:11px;color:var(--text-secondary);margin-top:16px;">Default Email: <strong>admin@alqabmobile.com</strong> | Password: <strong>admin123</strong></p>
+            <p style="font-size:13px;color:var(--text-secondary);margin-bottom:22px;">Apni admin Gmail se sign in karein.</p>
+            <button type="button" class="btn-accent" style="width:100%;justify-content:center;" onclick="handleLogin()">Sign in with Google</button>
             <a href="./index.html" class="btn-neu" style="margin-top:14px;">← Back to Customer Store</a>
         </div>
     </div>
@@ -207,14 +202,14 @@
                         <div class="form-grid">
                             <div class="input-group"><label>Shop Name</label><input class="neu-input" id="setShopName" required></div>
                             <div class="input-group"><label>Shop Tagline</label><input class="neu-input" id="setTagline" required></div>
-                            <div class="input-group"><label>Admin / Support Email (Shared)</label><input type="email" class="neu-input" id="setEmail" required></div>
-                            <div class="input-group"><label>Admin Login Password</label><input type="text" class="neu-input" id="setPass" required></div>
+                            <div class="input-group"><label>Admin / Support Email (Shared)</label><input type="email" class="neu-input" id="setEmail" disabled></div>
+                            <div class="input-group"><label>Admin Login Password</label><input type="text" class="neu-input" id="setPass" disabled></div>
                             <div class="input-group"><label>Shop WhatsApp (92xxxxxxxxxx)</label><input class="neu-input" id="setWa" required></div>
                             <div class="input-group"><label>Delivery Time Text</label><input class="neu-input" id="setDelivery" required></div>
                             <div class="input-group"><label>JazzCash Number</label><input class="neu-input" id="setJazz" required></div>
-                            <div class="input-group"><label>EasyPaisa Number</label><input class="neu-input" id="setEasy" required></div>
+                            <div class="input-group"><label>EasyPaisa Number</label><input class="neu-input" id="setEasy" ></div>
                         </div>
-                        <div class="input-group"><label>Bank Transfer Details</label><textarea class="neu-textarea" id="setBank" required></textarea></div>
+                        <div class="input-group"><label>Bank Transfer Details</label><textarea class="neu-textarea" id="setBank" ></textarea></div>
                         <button type="submit" class="btn-accent">Save All Settings ✓</button>
                     </form>
                 </div>
@@ -224,6 +219,9 @@
 
     <div class="toast" id="toast"></div>
 
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="./config.js"></script>
     <script>
         let audioCtx = null;
@@ -252,19 +250,11 @@
         }
         function showToast(m) { const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
 
-        function handleLogin(e) {
-            e.preventDefault(); playClick();
-            const s = AlqabDB.getSettings();
-            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-            const pass = document.getElementById('loginPass').value;
-            if (email === s.ADMIN_EMAIL.toLowerCase() && pass === s.ADMIN_PASSWORD) {
-                sessionStorage.setItem('alqab_admin_logged', '1');
-                bootAdmin();
-            } else {
-                showToast('Wrong Email or Password!');
-            }
+        function handleLogin() {
+            firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => alert(e.message));
         }
-        function logout() { sessionStorage.removeItem('alqab_admin_logged'); location.reload(); }
+        function logout() { firebase.auth().signOut().then(() => location.reload()); }
+        const esc = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';')]));
         function switchTab(t) {
             document.querySelectorAll('.tab-section').forEach(s=>s.classList.remove('active'));
             document.getElementById('tab-'+t).classList.add('active');
@@ -282,13 +272,14 @@
         }
         function renderAdminOrders() {
             updateStats();
-            const orders = AlqabDB.getOrders();
+            const raw = AlqabDB.getOrders(), orders = raw.map(esc);
             const list = document.getElementById('adminOrdersList');
             if(!orders.length){ list.innerHTML='<p style="color:var(--text-secondary);padding:24px;text-align:center;">No customer orders yet.</p>'; return; }
             const s = AlqabDB.getSettings();
             list.innerHTML = orders.map((o, idx) => {
                 const isPend = String(o.status).includes('Pending');
-                const msg = encodeURIComponent(`Assalam-o-Alaikum ${o.name}! Your order *${o.id}* (${o.items}) total *${AlqabDB.formatPKR(o.total)}* from *${s.SHOP_NAME}* is CONFIRMED. Delivery time: ${s.DELIVERY_TEXT}. Thank you!`);
+                const r = raw[idx];
+                const msg = encodeURIComponent(`Assalam-o-Alaikum ${r.name}! Your order *${r.id}* (${r.items}) total *${AlqabDB.formatPKR(o.total)}* from *${s.SHOP_NAME}* is CONFIRMED. Delivery time: ${s.DELIVERY_TEXT}. Thank you!`);
                 const waUrl = `https://wa.me/${AlqabDB.normalizePKPhone(o.phone)}?text=${msg}`;
                 return `<div class="item-row">
                     <div style="flex:1;min-width:240px;">
@@ -373,7 +364,6 @@
             document.getElementById('setShopName').value = s.SHOP_NAME;
             document.getElementById('setTagline').value = s.SHOP_TAGLINE;
             document.getElementById('setEmail').value = s.ADMIN_EMAIL;
-            document.getElementById('setPass').value = s.ADMIN_PASSWORD;
             document.getElementById('setWa').value = s.SHOP_WHATSAPP;
             document.getElementById('setDelivery').value = s.DELIVERY_TEXT;
             document.getElementById('setJazz').value = s.JAZZCASH_NUMBER;
@@ -386,7 +376,6 @@
                 SHOP_NAME: document.getElementById('setShopName').value.trim(),
                 SHOP_TAGLINE: document.getElementById('setTagline').value.trim(),
                 ADMIN_EMAIL: document.getElementById('setEmail').value.trim(),
-                ADMIN_PASSWORD: document.getElementById('setPass').value,
                 SHOP_WHATSAPP: document.getElementById('setWa').value.trim(),
                 DELIVERY_TEXT: document.getElementById('setDelivery').value.trim(),
                 JAZZCASH_NUMBER: document.getElementById('setJazz').value.trim(),
@@ -406,7 +395,12 @@
         const savedTheme = localStorage.getItem('alqab_theme') || 'light';
         document.documentElement.setAttribute('data-theme', savedTheme);
         ['light','dark','bw'].forEach(m=>{ const b=document.getElementById('btn-theme-'+m); if(b) b.classList.toggle('active',m===savedTheme); });
-        if(sessionStorage.getItem('alqab_admin_logged')==='1') bootAdmin();
+        AlqabDB.onChange = () => { if (document.getElementById('adminApp').style.display === 'block') { renderAdminOrders(); renderAdminProducts(); } };
+        firebase.auth().onAuthStateChanged(async u => {
+            if (!u) return;
+            if (u.email !== window.ALQAB_CONFIG.ADMIN_EMAIL) { alert('Yeh Gmail admin nahi hai.'); return firebase.auth().signOut(); }
+            try { await AlqabDB.startAdmin(); bootAdmin(); } catch (e) { alert(e.message); }
+        });
     </script>
 </body>
 </html>
