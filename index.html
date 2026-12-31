@@ -17,9 +17,9 @@
             --bg-inset: #E7E7E2;
             --text-primary: #1F1F1F;
             --text-secondary: #7E7E78;
-            --accent: #E25B41;
-            --accent-hover: #D04B32;
-            --accent-soft: rgba(226, 91, 65, 0.12);
+            --accent: #7B1736;
+            --accent-hover: #5D1028;
+            --accent-soft: rgba(123, 23, 54, 0.12);
             --success: #2E9E6B;
             --success-soft: rgba(46, 158, 107, 0.12);
             --star: #F59E0B;
@@ -40,9 +40,9 @@
             --bg-inset: #1E1F1D;
             --text-primary: #F2F2ED;
             --text-secondary: #9A9A92;
-            --accent: #E86A50;
-            --accent-hover: #F07B63;
-            --accent-soft: rgba(232, 106, 80, 0.16);
+            --accent: #9B3150;
+            --accent-hover: #B24A68;
+            --accent-soft: rgba(155, 49, 80, 0.16);
             --border-subtle: rgba(255, 255, 255, 0.04);
             --shadow-raised: 8px 8px 18px rgba(10, 10, 9, 0.6), -6px -6px 14px rgba(58, 60, 56, 0.35);
             --shadow-raised-sm: 4px 4px 10px rgba(10, 10, 9, 0.55), -3px -3px 8px rgba(58, 60, 56, 0.32);
@@ -380,6 +380,8 @@ img{max-width:100%}
                 </div>
             </div>
 
+            <div id="offerBanner" class="hero-card" style="display:none;margin-top:18px;padding:18px 22px;min-height:unset;"><div><div class="product-cat">SPECIAL OFFER</div><h2 id="offerTitle" class="hero-title" style="font-size:22px;"></h2><p id="offerText" class="hero-sub"></p></div></div>
+            <div style="display:flex;justify-content:flex-end;margin:14px 0;"><button class="btn-neu" onclick="openRepairBooking()">🛠️ Book a Repair</button></div>
             <div class="trust-grid">
                 <div class="trust-card"><div class="trust-icon">🚚</div><div><h4 id="trustDelivery">7–10 Days Delivery</h4><p>Safe shipping across Pakistan &amp; AJK</p></div></div>
                 <div class="trust-card"><div class="trust-icon">💳</div><div><h4>Flexible Payment</h4><p>COD &amp; JazzCash</p></div></div>
@@ -468,10 +470,11 @@ img{max-width:100%}
             <h2 style="font-size:24px;font-weight:800;margin-bottom:8px;">Your order is complete!</h2>
             <p style="font-size:14px;color:var(--text-secondary);line-height:1.55;margin-bottom:18px;">Thank you for shopping with <strong>AM</strong>.<br>Estimated delivery: <strong id="successDeliveryTxt">7 to 10 days</strong>.</p>
             <div id="successOrderSummary" style="background:var(--bg-main);box-shadow:var(--shadow-inset-sm);border-radius:18px;padding:14px 16px;font-size:12px;color:var(--text-secondary);text-align:left;line-height:1.7;margin-bottom:20px;"></div>
-            <button class="btn-accent" style="width:100%;" onclick="playClickSound('confirm'); closeSuccessModal()">Done</button>
+            <a id="successWhatsApp" class="btn-accent" style="width:100%;justify-content:center;margin-bottom:10px;" target="_blank">Send Order on WhatsApp</a><button class="btn-accent" style="width:100%;" onclick="playClickSound('confirm'); closeSuccessModal()">Done</button>
         </div>
     </div>
 
+    <div class="modal-overlay" id="repairModal" onclick="if(event.target===this)closeRepairBooking()"><div class="neu-modal"><button class="modal-close" onclick="closeRepairBooking()">✕</button><h2 style="font-size:22px;margin-bottom:12px;">Repair Booking</h2><form onsubmit="sendRepairBooking(event)"><div class="input-group"><label>Name *</label><input id="repairName" class="neu-input" required></div><div class="input-group"><label>Phone / WhatsApp *</label><input id="repairPhone" class="neu-input" required></div><div class="input-group"><label>Device / Model *</label><input id="repairDevice" class="neu-input" required placeholder="e.g. iPhone 12"></div><div class="input-group"><label>Problem / Fault *</label><textarea id="repairIssue" class="neu-textarea" required></textarea></div><p style="font-size:12px;color:var(--text-secondary);margin:10px 0;">WhatsApp will open so you can attach device photos directly in the chat.</p><button class="btn-accent" style="width:100%;">Continue on WhatsApp</button></form></div></div>
     <div class="toast" id="toast"></div>
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -589,7 +592,7 @@ img{max-width:100%}
                 return `<div class="product-card" onclick="playClickSound('soft');openDetailModal(${p.id})">
                     <div>
                         <div class="product-icon-wrap">
-                            <span class="badge-pill">${p.badge||'New'}</span>
+                            <span class="badge-pill">${p.badge||'New'}</span><button class="wishlist-btn" onclick="event.stopPropagation();toggleWishlist(${p.id})">${isWishlisted(p.id)?'❤️':'♡'}</button>
                             <span>${p.images&&p.images[0]?`<img src="${p.images[0]}" alt="" style="width:100%;height:160px;object-fit:contain;">`:(p.icon||'📱')}</span>
                             <span class="stock-tag">${p.stock>0?'In Stock':'Out'}</span>
                         </div>
@@ -599,7 +602,7 @@ img{max-width:100%}
                         <p class="product-desc">${p.desc}</p>
                     </div>
                     <div class="product-footer">
-                        <div class="product-price"><span>Rs.</span>${Number(p.price).toLocaleString('en-PK')}</div>
+                        <div class="product-price">${p.oldPrice>p.price?`<del style="font-size:11px;color:var(--text-secondary);margin-right:5px;">Rs. ${Number(p.oldPrice).toLocaleString('en-PK')}</del>`:''}<span>Rs.</span>${Number(p.price).toLocaleString('en-PK')}</div>
                         <button class="magnetic-btn" onclick="event.stopPropagation();playClickSound('cart');addToCart(${p.id})">+ Add</button>
                     </div>
                 </div>`;
@@ -620,8 +623,8 @@ img{max-width:100%}
                 <p style="font-size:13px;line-height:1.55;margin-bottom:12px;">${p.desc}</p>
                 <div class="specs-box"><strong>Specifications:</strong><br>${p.specs||'Tested quality product.'}</div>
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-                    <div style="font-size:24px;font-weight:800;color:var(--accent);">${AlqabDB.formatPKR(p.price)}</div>
-                    <div style="display:flex;gap:10px;"><a href="${wa}" target="_blank" class="btn-neu">💬 WhatsApp</a><button class="btn-accent" onclick="playClickSound('cart');addToCart(${p.id});closeDetailModal();">+ Add to Cart</button></div>
+                    <div style="font-size:24px;font-weight:800;color:var(--accent);">${p.oldPrice>p.price?`<del style="display:block;font-size:13px;color:var(--text-secondary);">${AlqabDB.formatPKR(p.oldPrice)}</del>`:''}${AlqabDB.formatPKR(p.price)}</div>
+                    <div style="display:flex;gap:10px;"><a href="${wa}" target="_blank" class="btn-neu">💬 WhatsApp</a><button class="btn-accent" style="position:sticky;bottom:8px;" onclick="playClickSound('cart');addToCart(${p.id});closeDetailModal();">+ Add to Cart</button></div>
                 </div>
                 <div class="reviews-section">
                     <h3 style="font-size:16px;font-weight:800;margin-bottom:10px;">Customer Reviews</h3>
@@ -664,9 +667,12 @@ img{max-width:100%}
             el.innerHTML = cart.map(i=>`<div class="cart-item"><div class="cart-item-icon">${i.icon}</div><div class="cart-item-info"><h4>${i.name}</h4><p>${AlqabDB.formatPKR(i.price*i.qty)}</p></div><div class="qty-ctrl"><button class="qty-btn" onclick="changeQty(${i.id},-1)">-</button><span>${i.qty}</span><button class="qty-btn" onclick="changeQty(${i.id},1)">+</button></div></div>`).join('');
         }
         function toggleCart(open) { document.getElementById('cartOverlay').classList.toggle('open',open); document.getElementById('cartDrawer').classList.toggle('open',open); }
+        function getDeliveryFee(city){const live=AlqabDB.getSettings(),rates=live.DELIVERY_RATES||{};const key=String(city||'').trim().toLowerCase();const found=Object.keys(rates).find(k=>k.toLowerCase()===key);return found?Number(rates[found])||0:Number(live.DEFAULT_DELIVERY_FEE||0);}
+        function refreshCheckoutTotal(){const sub=cart.reduce((s,i)=>s+i.price*i.qty,0),fee=getDeliveryFee(document.getElementById('custCity').value);document.getElementById('checkoutTotal').textContent=AlqabDB.formatPKR(sub+fee)+' (incl. '+AlqabDB.formatPKR(fee)+' delivery)';}
+        document.getElementById('custCity').addEventListener('input',refreshCheckoutTotal);
         function openCheckoutModal() {
             if(!cart.length) return showToast('Cart is empty!');
-            document.getElementById('checkoutTotal').textContent = AlqabDB.formatPKR(cart.reduce((s,i)=>s+i.price*i.qty,0));
+            refreshCheckoutTotal();
             toggleCart(false); document.getElementById('checkoutModal').classList.add('open');
         }
         function closeCheckoutModal() { document.getElementById('checkoutModal').classList.remove('open'); }
@@ -682,7 +688,9 @@ img{max-width:100%}
         }
         async function confirmOrder(e) {
             e.preventDefault(); playClickSound('confirm');
-            const total = cart.reduce((s,i)=>s+i.price*i.qty,0);
+            const subtotal = cart.reduce((s,i)=>s+i.price*i.qty,0);
+            const delivery = getDeliveryFee(document.getElementById('custCity').value);
+            const total = subtotal + delivery;
             const order = {
                 id: 'ALQ-' + Math.floor(10000+Math.random()*90000),
                 name: document.getElementById('custName').value.trim(),
@@ -692,7 +700,7 @@ img{max-width:100%}
                 payment: selectedPayment,
                 trx: document.getElementById('custTrx').value.trim() || 'N/A',
                 items: cart.map(i=>`${i.name} (x${i.qty})`).join(', '),
-                total,
+                subtotal, delivery, total,
                 date: new Date().toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'}),
                 status: 'Pending Confirmation'
             };
@@ -704,6 +712,7 @@ img{max-width:100%}
             cart = []; localStorage.setItem('alqab_cust_cart', '[]'); updateCartUI();
             document.getElementById('checkoutForm').reset(); closeCheckoutModal();
             document.getElementById('successOrderSummary').innerHTML = `<strong>Order ID:</strong> ${order.id}<br><strong>Name:</strong> ${order.name}<br><strong>Phone:</strong> ${order.phone}<br><strong>Address:</strong> ${order.address}, ${order.city}<br><strong>Payment:</strong> ${order.payment}<br><strong>Items:</strong> ${order.items}<br><strong>Total:</strong> <strong style="color:var(--accent);">${AlqabDB.formatPKR(order.total)}</strong>`;
+            document.getElementById('successWhatsApp').href = `https://wa.me/${AlqabDB.normalizePKPhone(AlqabDB.getSettings().SHOP_WHATSAPP)}?text=${encodeURIComponent('New order '+order.id+'\nName: '+order.name+'\nPhone: '+order.phone+'\nCity: '+order.city+'\nAddress: '+order.address+'\nItems: '+order.items+'\nSubtotal: '+AlqabDB.formatPKR(order.subtotal)+'\nDelivery: '+AlqabDB.formatPKR(order.delivery)+'\nTotal: '+AlqabDB.formatPKR(order.total))}`;
             document.getElementById('successModal').classList.add('open');
         }
         function closeSuccessModal() { document.getElementById('successModal').classList.remove('open'); switchView('orders'); }
@@ -711,18 +720,26 @@ img{max-width:100%}
             myOrders = AlqabDB.getOrders();
             const list = document.getElementById('ordersList');
             if(!myOrders.length){ list.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-secondary);">No orders placed yet.</div>'; return; }
-            list.innerHTML = myOrders.map(o=>`<div class="order-card"><div class="order-top"><span class="order-id">${o.id} • ${o.date}</span><span class="order-status">${o.status}</span></div><div class="order-meta"><strong>Items:</strong> ${o.items}<br><strong>Total:</strong> ${AlqabDB.formatPKR(o.total)} | <strong>Payment:</strong> ${o.payment}<br><strong>Deliver to:</strong> ${o.name} (${o.phone}) — ${o.address}, ${o.city}</div></div>`).join('');
+            list.innerHTML = myOrders.map(o=>`<div class="order-card"><div class="order-top"><span class="order-id">${o.id} • ${o.date}</span><span class="order-status">${o.status||'Pending Confirmation'}</span></div><div class="order-meta"><strong>Items:</strong> ${o.items}<br><strong>Subtotal:</strong> ${AlqabDB.formatPKR(o.subtotal??o.total)} | <strong>Delivery:</strong> ${AlqabDB.formatPKR(o.delivery||0)}<br><strong>Total:</strong> ${AlqabDB.formatPKR(o.total)} | <strong>Payment:</strong> ${o.payment}<br><strong>Deliver to:</strong> ${o.name} (${o.phone}) — ${o.address}, ${o.city}</div></div>`).join('');
         }
 
+        function isWishlisted(id){return (JSON.parse(localStorage.getItem('am_wishlist')||'[]')).includes(id);}
+        function toggleWishlist(id){let a=JSON.parse(localStorage.getItem('am_wishlist')||'[]');a=a.includes(id)?a.filter(x=>x!==id):[...a,id];localStorage.setItem('am_wishlist',JSON.stringify(a));renderProducts();showToast(a.includes(id)?'Added to wishlist':'Removed from wishlist');}
+        function openRepairBooking(){document.getElementById('repairModal').classList.add('open');}
+        function closeRepairBooking(){document.getElementById('repairModal').classList.remove('open');}
+        function sendRepairBooking(e){e.preventDefault();const live=AlqabDB.getSettings();const msg=`Repair booking\nName: ${document.getElementById('repairName').value}\nPhone: ${document.getElementById('repairPhone').value}\nDevice: ${document.getElementById('repairDevice').value}\nProblem: ${document.getElementById('repairIssue').value}\nPlease reply so I can attach device photos.`;window.open(`https://wa.me/${AlqabDB.normalizePKPhone(live.SHOP_WHATSAPP)}?text=${encodeURIComponent(msg)}`,'_blank');closeRepairBooking();}
+        function showOffer(){const s=AlqabDB.getSettings();if(s.OFFER_TITLE||s.OFFER_TEXT){document.getElementById('offerTitle').textContent=s.OFFER_TITLE||'Special Deals';document.getElementById('offerText').textContent=s.OFFER_TEXT||'';document.getElementById('offerBanner').style.display='flex';}}
         const savedTheme = localStorage.getItem('alqab_theme') || 'light';
         document.documentElement.setAttribute('data-theme', savedTheme);
         setThemeButtons(savedTheme);
         document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇';
-        renderCategories(); renderProducts(); updateCartUI();
-        AlqabDB.onChange = () => renderProducts();
+        renderCategories(); renderProducts(); updateCartUI(); showOffer();
+        AlqabDB.onChange = () => {products=AlqabDB.getProducts();renderProducts();showOffer();};
+        function watchMyOrders(){myOrders.forEach(o=>{if(o._watching)return;o._watching=true;firebase.firestore().collection('orders').doc(String(o.id)).onSnapshot(d=>{if(d.exists){const fresh=d.data();const a=JSON.parse(localStorage.getItem('alqab_cust_orders')||'[]');const i=a.findIndex(x=>x.id===fresh.id);if(i>=0){a[i]=fresh;localStorage.setItem('alqab_cust_orders',JSON.stringify(a));myOrders=a;if(document.getElementById('view-orders').classList.contains('active'))renderOrders();}}});});}
+        watchMyOrders();
     </script>
 <style>
-.fly{position:fixed;z-index:999;width:56px;height:56px;border-radius:50%;background:#fff;border:3px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;pointer-events:none}
+.wishlist-btn{position:absolute;right:10px;top:10px;border:0;border-radius:50%;width:36px;height:36px;background:var(--bg-card);box-shadow:var(--shadow-raised-sm);font-size:19px;cursor:pointer;z-index:2}.product-icon-wrap{position:relative}.fly{position:fixed;z-index:999;width:56px;height:56px;border-radius:50%;background:#fff;border:3px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;pointer-events:none}
 .fly img{width:100%;height:100%;object-fit:contain}
 </style>
 <script>

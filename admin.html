@@ -180,7 +180,7 @@
                             <div class="input-group"><label>Product Name *</label><input class="neu-input" id="prodName" required placeholder="e.g. iPhone 13 Pro"></div>
                             <div class="input-group"><label>Category *</label><select class="neu-select" id="prodCat"><option>Phones</option><option>Watches</option><option>Accessories</option><option>Parts</option></select></div>
                             <div class="input-group"><label>Price (PKR) *</label><input type="number" class="neu-input" id="prodPrice" required placeholder="e.g. 145000"></div>
-                            <div class="input-group"><label>Stock Qty *</label><input type="number" class="neu-input" id="prodStock" required value="5"></div>
+                            <div class="input-group"><label>Old Price (PKR, optional)</label><input type="number" class="neu-input" id="prodOldPrice" placeholder="Original price"></div><div class="input-group"><label>Stock Qty *</label><input type="number" class="neu-input" id="prodStock" required value="5"></div>
                             <div class="input-group"><label>Emoji Icon</label><input class="neu-input" id="prodIcon" value="📱"></div>
                             <div class="input-group"><label>Model</label><input class="neu-input" id="prodModel" placeholder="e.g. A2638, 256GB"></div>
                             <div class="input-group"><label>Asli Photos (3 tak)</label><input type="file" class="neu-input" id="prodPhotos" accept="image/*" multiple onchange="pickPhotos(this)"><div id="photoPreview" style="display:flex;gap:8px;margin-top:8px;"></div></div>
@@ -216,7 +216,7 @@
                             <div class="input-group"><label>JazzCash Number</label><input class="neu-input" id="setJazz" required></div>
                             <div class="input-group"><label>EasyPaisa Number</label><input class="neu-input" id="setEasy" ></div>
                         </div>
-                        <div class="input-group"><label>Bank Transfer Details</label><textarea class="neu-textarea" id="setBank" ></textarea></div>
+                        <div class="input-group"><label>Delivery Charges by City (one per line: City=Amount)</label><textarea class="neu-textarea" id="setDeliveryRates" placeholder="Lahore=250&#10;Gujranwala=200&#10;Islamabad=300"></textarea></div><div class="input-group"><label>Default Delivery Charge (PKR)</label><input type="number" class="neu-input" id="setDefaultDelivery" value="0"></div><div class="input-group"><label>Offer Banner Title</label><input class="neu-input" id="setOfferTitle" placeholder="New Stock & Special Deals"></div><div class="input-group"><label>Offer Banner Text</label><textarea class="neu-textarea" id="setOfferText" placeholder="Write your current offer"></textarea></div><div class="input-group"><label>Bank Transfer Details</label><textarea class="neu-textarea" id="setBank" ></textarea></div>
                         <button type="submit" class="btn-accent">Save All Settings ✓</button>
                     </form>
                 </div>
@@ -303,18 +303,15 @@
                         </div>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button class="btn-accent" onclick="confirmOrderStatus(${idx})">✓ Confirm Order</button>
+                        <select class="neu-select" style="width:auto;max-width:190px;" onchange="updateOrderStatus(${idx},this.value)"><option ${r.status==='Pending Confirmation'?'selected':''}>Pending Confirmation</option><option ${r.status==='Confirmed'?'selected':''}>Confirmed</option><option ${r.status==='Processing'?'selected':''}>Processing</option><option ${r.status==='Shipped'?'selected':''}>Shipped</option><option ${r.status==='Delivered'?'selected':''}>Delivered</option><option ${r.status==='Cancelled'?'selected':''}>Cancelled</option></select>
                         <a href="${waUrl}" target="_blank" class="btn-wa">💬 WhatsApp Customer</a>
                         <button class="btn-danger" onclick="deleteOrder(${idx})">🗑</button>
                     </div>
                 </div>`;
             }).join('');
         }
-        function confirmOrderStatus(idx) {
-            playClick();
-            const orders = AlqabDB.getOrders();
-            if(orders[idx]) { orders[idx].status = 'Confirmed (Ready to Dispatch)'; AlqabDB.saveOrders(orders); renderAdminOrders(); showToast('Order Confirmed!'); }
-        }
+        function updateOrderStatus(idx,status){playClick();const orders=AlqabDB.getOrders();if(orders[idx]){orders[idx].status=status;orders[idx].updatedAt=Date.now();AlqabDB.saveOrders(orders);renderAdminOrders();showToast('Order status updated');}}
+        function confirmOrderStatus(idx){updateOrderStatus(idx,'Confirmed');}
         function deleteOrder(idx) {
             if(!confirm('Delete this order?')) return;
             const orders = AlqabDB.getOrders(); orders.splice(idx,1); AlqabDB.saveOrders(orders); renderAdminOrders(); showToast('Order deleted');
@@ -323,7 +320,7 @@
             updateStats();
             const prods = AlqabDB.getProducts();
             document.getElementById('adminProductsList').innerHTML = prods.map(p=>`<div class="item-row">
-                <div><strong>${p.images&&p.images[0]?`<img src="${p.images[0]}" style="width:48px;height:48px;object-fit:cover;vertical-align:middle;border-radius:8px;">`:(p.icon||'📱')} ${p.name} ${p.model||''}</strong> <span class="badge">${p.cat}</span><br><span style="font-size:12px;color:var(--text-secondary);">${AlqabDB.formatPKR(p.price)} | Stock: ${p.stock}</span></div>
+                <div><strong>${p.images&&p.images[0]?`<img src="${p.images[0]}" style="width:48px;height:48px;object-fit:cover;vertical-align:middle;border-radius:8px;">`:(p.icon||'📱')} ${p.name} ${p.model||''}</strong> <span class="badge">${p.cat}</span><br><span style="font-size:12px;color:var(--text-secondary);">${AlqabDB.formatPKR(p.price)} ${p.oldPrice>p.price?'(was '+AlqabDB.formatPKR(p.oldPrice)+')':''} | Stock: ${p.stock}</span></div>
                 <div style="display:flex;gap:8px;"><button class="btn-neu" onclick="editProduct(${p.id})">✎ Edit</button><button class="btn-danger" onclick="deleteProduct(${p.id})">🗑 Delete</button></div>
             </div>`).join('');
         }
@@ -350,6 +347,7 @@
                 name: document.getElementById('prodName').value.trim(),
                 cat: document.getElementById('prodCat').value,
                 price: Number(document.getElementById('prodPrice').value),
+                oldPrice: Number(document.getElementById('prodOldPrice').value)||0,
                 stock: Number(document.getElementById('prodStock').value),
                 icon: document.getElementById('prodIcon').value.trim() || '📱',
                 badge: document.getElementById('prodBadge').value.trim() || 'New',
@@ -375,6 +373,7 @@
             document.getElementById('prodName').value = p.name;
             document.getElementById('prodCat').value = p.cat;
             document.getElementById('prodPrice').value = p.price;
+            document.getElementById('prodOldPrice').value = p.oldPrice||'';
             document.getElementById('prodStock').value = p.stock;
             document.getElementById('prodIcon').value = p.icon||'📱';
             document.getElementById('prodBadge').value = p.badge||'';
@@ -397,6 +396,10 @@
             document.getElementById('setJazz').value = s.JAZZCASH_NUMBER;
             document.getElementById('setEasy').value = s.EASYPAISA_NUMBER;
             document.getElementById('setBank').value = s.BANK_DETAILS;
+            document.getElementById('setDeliveryRates').value=Object.entries(s.DELIVERY_RATES||{}).map(([k,v])=>k+'='+v).join('\n');
+            document.getElementById('setDefaultDelivery').value=s.DEFAULT_DELIVERY_FEE||0;
+            document.getElementById('setOfferTitle').value=s.OFFER_TITLE||'';
+            document.getElementById('setOfferText').value=s.OFFER_TEXT||'';
         }
         function saveSettings(e) {
             e.preventDefault(); playClick();
@@ -408,7 +411,11 @@
                 DELIVERY_TEXT: document.getElementById('setDelivery').value.trim(),
                 JAZZCASH_NUMBER: document.getElementById('setJazz').value.trim(),
                 EASYPAISA_NUMBER: document.getElementById('setEasy').value.trim(),
-                BANK_DETAILS: document.getElementById('setBank').value.trim()
+                BANK_DETAILS: document.getElementById('setBank').value.trim(),
+                DELIVERY_RATES: Object.fromEntries(document.getElementById('setDeliveryRates').value.split(/\n/).map(x=>x.split('=')).filter(x=>x.length===2&&x[0].trim()).map(x=>[x[0].trim(),Number(x[1])||0])),
+                DEFAULT_DELIVERY_FEE:Number(document.getElementById('setDefaultDelivery').value)||0,
+                OFFER_TITLE:document.getElementById('setOfferTitle').value.trim(),
+                OFFER_TEXT:document.getElementById('setOfferText').value.trim()
             };
             AlqabDB.saveSettings(updated);
             document.getElementById('loggedEmailLabel').textContent = updated.ADMIN_EMAIL;
