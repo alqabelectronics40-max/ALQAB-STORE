@@ -1,18 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F7F7F2"/>
-      <stop offset="100%" stop-color="#E4E4DC"/>
-    </linearGradient>
-    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#E25B41"/>
-      <stop offset="100%" stop-color="#C9452C"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="256" cy="240" r="142" fill="none" stroke="#1F1F1F" stroke-width="26"/>
-  <path d="M180 285 L256 140 L332 285" fill="none" stroke="#1F1F1F" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-  <line x1="208" y1="242" x2="304" y2="242" stroke="url(#acc)" stroke-width="24" stroke-linecap="round"/>
-  <rect x="176" y="346" width="160" height="20" rx="10" fill="url(#acc)"/>
-  <text x="256" y="422" text-anchor="middle" font-family="Arial, sans-serif" font-size="38" font-weight="800" fill="#1F1F1F" letter-spacing="3">ALQAB</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs><radialGradient id="b" cx=".35" cy=".25" r="1"><stop offset="0" stop-color="#a81d47"/><stop offset=".6" stop-color="#540b24"/><stop offset="1" stop-color="#1c030c"/></radialGradient>
+<linearGradient id="au" gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="0" y2="370"><stop offset="0" stop-color="#fff6c9"/><stop offset=".35" stop-color="#f4c95d"/><stop offset=".55" stop-color="#a8701c"/><stop offset=".75" stop-color="#ffe08a"/><stop offset="1" stop-color="#b98227"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#b)"/><path d="M0 112Q0 0 112 0H400Q512 0 512 112V180Q256 290 0 180Z" fill="url(#gl)"/><g transform="translate(0 0) scale(1)"><circle cx="256" cy="256" r="218" fill="none" stroke="url(#au)" stroke-width="7"/><path d="M92 362 162 158 232 362M120 292H204M280 362V158L350 272 420 158V362" transform="translate(0 16)" fill="none" stroke="#000" stroke-width="46" stroke-linejoin="round" stroke-linecap="round" opacity="0.45"/><path d="M92 362 162 158 232 362M120 292H204M280 362V158L350 272 420 158V362" transform="translate(0 7)" fill="none" stroke="#6b430d" stroke-width="44" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M92 362 162 158 232 362M120 292H204M280 362V158L350 272 420 158V362" transform="translate(0 0)" fill="none" stroke="url(#au)" stroke-width="40" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M92 362 162 158 232 362M120 292H204M280 362V158L350 272 420 158V362" transform="translate(0 -9)" fill="none" stroke="#fffbe6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"/></g></svg>

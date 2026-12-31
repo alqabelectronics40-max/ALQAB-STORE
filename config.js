@@ -1,7 +1,7 @@
 /* ALQAB MOBILE - configuration + Firebase data layer */
 
 window.ALQAB_CONFIG = {
-    SHOP_NAME: 'ALQAB MOBILE',
+    SHOP_NAME: 'AM',
     SHOP_TAGLINE: 'Online Customer Store',
     ADMIN_EMAIL: 'alqabelectronics40@gmail.com',
     SHOP_WHATSAPP: '923215047066',
