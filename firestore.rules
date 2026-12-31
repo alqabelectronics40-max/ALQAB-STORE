@@ -1,0 +1,89 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Authorized Admin
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'alqabelectronics40@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidOrderData(data, orderId) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'phone',
+          'city',
+          'address',
+          'payment',
+          'trx',
+          'items',
+          'subtotal',
+          'delivery',
+          'total',
+          'date',
+          'status',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'phone',
+          'city',
+          'address',
+          'payment',
+          'trx',
+          'items',
+          'subtotal',
+          'delivery',
+          'total',
+          'date',
+          'status',
+          'createdAt'
+        ])
+        && data.id is string && data.id == orderId
+        && data.name is string && data.name.size() > 0
+        && data.phone is string && data.phone.size() >= 10
+        && data.city is string && data.city.size() > 0
+        && data.address is string && data.address.size() > 0
+        && data.payment is string && data.payment.size() > 0
+        && data.trx is string
+        && (
+          (data.items is string && data.items.size() > 0)
+          || (data.items is list && data.items.size() > 0)
+        )
+        && data.subtotal is number && data.subtotal >= 0
+        && data.delivery is number && data.delivery >= 0
+        && data.total is number && data.total > 0
+        && data.date is string && data.date.size() > 0
+        && data.status == 'Pending Confirmation'
+        && (data.createdAt is timestamp || data.createdAt is int || data.createdAt is number);
+    }
+
+    // Products: customers can view, only Admin can change
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Shop settings: public read, Admin only write
+    match /settings/{settingId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Customer orders
+    match /orders/{orderId} {
+      allow read: if isAdmin();
+      allow create: if isValidOrderData(request.resource.data, orderId);
+      allow update, delete: if isAdmin();
+    }
+
+    // Block access to every other collection
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

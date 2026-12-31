@@ -1,146 +1,137 @@
-/* ALQAB MOBILE - configuration + Firebase data layer */
-
+// ALQAB MOBILE (AM) — Shared Store & Admin Configuration + Firestore Bridge
 window.ALQAB_CONFIG = {
-    SHOP_NAME: 'AM',
-    SHOP_TAGLINE: 'Online Customer Store',
     ADMIN_EMAIL: 'alqabelectronics40@gmail.com',
-    SHOP_WHATSAPP: '923215047066',
-    JAZZCASH_NUMBER: '03215047066',
-    EASYPAISA_NUMBER: '',
-    BANK_DETAILS: '',
-    DELIVERY_TEXT: '7 to 10 days'
+    FIREBASE_CONFIG: {
+        // Apni Firebase Console -> Project Settings -> Web App se values yahan paste karein
+        apiKey: "PASTE_YOUR_API_KEY_HERE",
+        authDomain: "PASTE_YOUR_PROJECT_ID.firebaseapp.com",
+        projectId: "PASTE_YOUR_PROJECT_ID",
+        storageBucket: "PASTE_YOUR_PROJECT_ID.appspot.com",
+        messagingSenderId: "PASTE_YOUR_SENDER_ID",
+        appId: "PASTE_YOUR_APP_ID"
+    }
 };
 
-window.ALQAB_DEFAULT_PRODUCTS = [
-    {
-        id: 1, name: 'iPhone X (PTA Approved)', cat: 'Phones', price: 78000, stock: 5, icon: '📱',
-        badge: 'PTA Approved',
-        desc: '64GB storage, Face ID working smoothly, tested battery health 90%+.',
-        specs: 'Model: iPhone X | Storage: 64GB | Status: PTA Approved | Condition: Clean & Tested',
-        photos: [
-            { emoji: '📱', title: 'Front Display View', note: 'Super Retina OLED screen, responsive touch & Face ID' },
-            { emoji: '✨', title: 'Rear Glass & Dual Camera', note: '12MP dual cameras with clean glass finish' },
-            { emoji: '🔋', title: 'Battery & Port Check', note: '90%+ battery health & lightning port verified' }
-        ],
-        reviews: []
-    },
-    {
-        id: 2, name: 'Ultra Smart Watch', cat: 'Watches', price: 4500, stock: 12, icon: '⌚',
-        badge: 'Best Seller',
-        desc: 'Bright AMOLED-style screen, Bluetooth call support, fitness modes & strap.',
-        specs: 'Display: HD Smart Screen | Features: Calls, Notifications, Health Sensors | Box: Watch + Strap + Charger',
-        photos: [
-            { emoji: '⌚', title: 'Main Dial View', note: 'Smooth rotary crown & crisp watch face' },
-            { emoji: '🎛️', title: 'Side Buttons & Speaker', note: 'Built-in mic & speaker for Bluetooth calls' },
-            { emoji: '📦', title: 'In The Box', note: 'Smart watch body, sport strap & wireless dock' }
-        ],
-        reviews: []
-    },
-    {
-        id: 3, name: '65W Fast Charger', cat: 'Accessories', price: 2200, stock: 25, icon: '🔌',
-        badge: 'Fast Charge',
-        desc: 'High-speed PD charging adapter with durable Type-C cable for daily use.',
-        specs: 'Output: Up to 65W PD | Port: USB-C | Protection: Over-voltage & heat guard',
-        photos: [
-            { emoji: '🔌', title: 'Adapter Body', note: 'Compact heat-resistant shell with 2-pin plug' },
-            { emoji: '⚡', title: 'PD Fast Output', note: 'Quickly tops up phones & tablets safely' },
-            { emoji: '🧵', title: 'Cable & Finish', note: 'Tangle-resistant high-current cable included' }
-        ],
-        reviews: []
-    },
-    {
-        id: 4, name: 'AirPods Pro 2nd Gen', cat: 'Accessories', price: 3800, stock: 18, icon: '🎧',
-        badge: 'Popular',
-        desc: 'Wireless earbuds with noise reduction feel, touch controls & charging case.',
-        specs: 'Connectivity: Bluetooth | Controls: Touch & Stem | Case: Portable Charging Case',
-        photos: [
-            { emoji: '🎧', title: 'Earbuds & Case', note: 'Lightweight fit with smooth magnetic lid' },
-            { emoji: '🔊', title: 'Audio Clarity', note: 'Balanced bass and clear voice pickup' },
-            { emoji: '🔋', title: 'Case Backup', note: 'Multiple charges from compact pocket case' }
-        ],
-        reviews: []
-    },
-    {
-        id: 5, name: 'iPhone X OLED Panel', cat: 'Parts', price: 11500, stock: 7, icon: '🖥️',
-        badge: 'Genuine Grade',
-        desc: 'Replacement display assembly with crisp colors, touch accuracy & True Tone ready.',
-        specs: 'Compatibility: iPhone X | Type: OLED Display Assembly | Testing: Pre-dispatch checked',
-        photos: [
-            { emoji: '🖥️', title: 'Front Panel View', note: 'Sharp contrast & smooth multi-touch digitizer' },
-            { emoji: '🧩', title: 'Flex Cables & Connectors', note: 'Clean flex ribbons ready for technician install' },
-            { emoji: '✅', title: 'Quality Check', note: 'Tested for dead pixels & uniform brightness' }
-        ],
-        reviews: []
-    },
-    {
-        id: 6, name: 'MagSafe Silicone Case', cat: 'Accessories', price: 1200, stock: 30, icon: '🛡️',
-        badge: 'New',
-        desc: 'Soft-touch matte silicone outer with microfiber lining and magnetic ring.',
-        specs: 'Material: Matte Silicone + Microfiber | Feature: MagSafe Ring | Grip: Anti-slip',
-        photos: [
-            { emoji: '🛡️', title: 'Back & MagSafe Ring', note: 'Aligned magnetic ring for accessories' },
-            { emoji: '🧸', title: 'Soft Inner Lining', note: 'Protects back glass from minor scratches' },
-            { emoji: '📷', title: 'Camera Lip Guard', note: 'Raised rim around camera module' }
-        ],
-        reviews: []
-    }
-];
-
-firebase.initializeApp({
-    apiKey: "AIzaSyCnNxjJmIkiy018YRg1IcWJ5FKitWZGBpE",
-    authDomain: "alqab-store.firebaseapp.com",
-    projectId: "alqab-store",
-    storageBucket: "alqab-store.firebasestorage.app",
-    messagingSenderId: "909460672428",
-    appId: "1:909460672428:web:53a3afdc371981f357b409"
-});
-const fdb = firebase.firestore();
-const cache = { products: [], orders: [], settings: {}, admin: false };
-const fail = e => { console.error(e); alert('Save/load failed: ' + e.message); };
-function sync(col, before, after) {
-    after.forEach(x => {
-        const old = before.find(o => String(o.id) === String(x.id));
-        if (JSON.stringify(old) !== JSON.stringify(x)) fdb.collection(col).doc(String(x.id)).set(x).catch(fail);
-    });
-    before.filter(o => !after.some(x => String(x.id) === String(o.id)))
-        .forEach(o => fdb.collection(col).doc(String(o.id)).delete().catch(fail));
+if (!firebase.apps.length && window.ALQAB_CONFIG.FIREBASE_CONFIG.apiKey !== "PASTE_YOUR_API_KEY_HERE") {
+    firebase.initializeApp(window.ALQAB_CONFIG.FIREBASE_CONFIG);
 }
-const copy = v => JSON.parse(JSON.stringify(v));
-window.AlqabDB = {
-    onChange() {},
-    getSettings() { return Object.assign({}, window.ALQAB_CONFIG, cache.settings); },
-    saveSettings(obj) { cache.settings = obj; fdb.doc('settings/shop').set(obj).catch(fail); },
-    getProducts() { return copy(cache.products); },
-    saveProducts(list) { const before = cache.products; cache.products = copy(list); sync('products', before, list); },
-    getOrders() { return cache.admin ? copy(cache.orders) : JSON.parse(localStorage.getItem('alqab_cust_orders') || '[]'); },
-    saveOrders(list) { const before = cache.orders; cache.orders = copy(list); sync('orders', before, list); },
-    async placeOrder(order) {
-        await fdb.collection('orders').doc(order.id).set(order);
-        const mine = this.getOrders(); mine.unshift(order);
-        localStorage.setItem('alqab_cust_orders', JSON.stringify(mine));
-    },
-    async startAdmin() {
-        cache.admin = true;
-        const first = await fdb.collection('products').limit(1).get();
-        const shop = await fdb.doc('settings/shop').get();
-        if (first.empty && !shop.exists) {
-            const b = fdb.batch();
-            window.ALQAB_DEFAULT_PRODUCTS.forEach(p => b.set(fdb.collection('products').doc(String(p.id)), p));
-            b.set(fdb.doc('settings/shop'), window.ALQAB_CONFIG);
-            await b.commit();
-        }
-        fdb.collection('orders').onSnapshot(s => {
-            cache.orders = s.docs.map(d => d.data()).sort((a, b) => b.createdAt - a.createdAt);
-            this.onChange();
-        }, fail);
-    },
-    getReviews() { return JSON.parse(localStorage.getItem('alqab_cust_reviews') || '{}'); },
-    saveReviews(obj) { localStorage.setItem('alqab_cust_reviews', JSON.stringify(obj)); },
-    formatPKR(num) { return 'Rs. ' + Number(num || 0).toLocaleString('en-PK'); },
-    normalizePKPhone(phone) {
-        let d = String(phone || '').replace(/\D/g, '');
-        return d.startsWith('03') ? '92' + d.slice(1) : d;
+
+window.AlqabDB = (function () {
+    const DEFAULT_SETTINGS = {
+        SHOP_NAME: 'AM',
+        SHOP_TAGLINE: 'Online Customer Store',
+        ADMIN_EMAIL: 'alqabelectronics40@gmail.com',
+        SHOP_WHATSAPP: '923000000000',
+        DELIVERY_TEXT: '7–10 Days Delivery',
+        JAZZCASH_NUMBER: '0300-0000000',
+        EASYPAISA_NUMBER: '0300-0000000',
+        BANK_DETAILS: 'Account Title: ALQAB ELECTRONICS',
+        DELIVERY_RATES: { Kotli: 200, Islamabad: 250, Rawalpindi: 250, Lahore: 300, Gujranwala: 250 },
+        DEFAULT_DELIVERY_FEE: 250,
+        OFFER_TITLE: '',
+        OFFER_TEXT: ''
+    };
+
+    let cacheProducts = JSON.parse(localStorage.getItem('alqab_products') || '[]');
+    let cacheSettings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('alqab_settings') || '{}'));
+    let cacheOrders = JSON.parse(localStorage.getItem('alqab_cust_orders') || '[]');
+    let cacheReviews = JSON.parse(localStorage.getItem('alqab_reviews') || '{}');
+
+    const db = () => (firebase.apps.length ? firebase.firestore() : null);
+
+    // Live sync for Products & Settings
+    if (db()) {
+        db().collection('products').onSnapshot(snap => {
+            cacheProducts = snap.docs.map(d => d.data()).sort((a, b) => (b.id || 0) - (a.id || 0));
+            localStorage.setItem('alqab_products', JSON.stringify(cacheProducts));
+            if (typeof window.AlqabDB.onChange === 'function') window.AlqabDB.onChange();
+        }, err => console.warn('Products sync:', err));
+
+        db().collection('settings').doc('store').onSnapshot(doc => {
+            if (doc.exists) {
+                cacheSettings = Object.assign({}, DEFAULT_SETTINGS, doc.data());
+                localStorage.setItem('alqab_settings', JSON.stringify(cacheSettings));
+                if (typeof window.AlqabDB.onChange === 'function') window.AlqabDB.onChange();
+            }
+        }, err => console.warn('Settings sync:', err));
     }
-};
-fdb.collection('products').onSnapshot(s => { cache.products = s.docs.map(d => d.data()).sort((a, b) => b.id - a.id); AlqabDB.onChange(); }, console.error);
-fdb.doc('settings/shop').onSnapshot(s => { cache.settings = s.data() || {}; AlqabDB.onChange(); }, console.error);
+
+    return {
+        onChange: null,
+        formatPKR(n) {
+            return 'Rs. ' + Number(n || 0).toLocaleString('en-PK');
+        },
+        normalizePKPhone(p) {
+            const digits = String(p || '').replace(/\D/g, '');
+            if (digits.startsWith('92')) return digits;
+            if (digits.startsWith('0')) return '92' + digits.slice(1);
+            return digits;
+        },
+        getSettings() { return cacheSettings; },
+        async saveSettings(s) {
+            cacheSettings = Object.assign({}, DEFAULT_SETTINGS, s);
+            localStorage.setItem('alqab_settings', JSON.stringify(cacheSettings));
+            if (db()) await db().collection('settings').doc('store').set(cacheSettings, { merge: true });
+        },
+        getProducts() { return cacheProducts; },
+        async saveProducts(list) {
+            const oldIds = new Set(cacheProducts.map(p => String(p.id)));
+            const newIds = new Set(list.map(p => String(p.id)));
+            cacheProducts = list;
+            localStorage.setItem('alqab_products', JSON.stringify(list));
+            if (!db()) return;
+            const batch = db().batch();
+            list.forEach(p => batch.set(db().collection('products').doc(String(p.id)), p));
+            oldIds.forEach(id => { if (!newIds.has(id)) batch.delete(db().collection('products').doc(id)); });
+            await batch.commit();
+        },
+        getOrders() { return cacheOrders; },
+        async saveOrders(list) {
+            const oldIds = new Set(cacheOrders.map(o => String(o.id)));
+            const newIds = new Set(list.map(o => String(o.id)));
+            cacheOrders = list;
+            localStorage.setItem('alqab_cust_orders', JSON.stringify(list));
+            if (!db()) return;
+            const batch = db().batch();
+            list.forEach(o => batch.set(db().collection('orders').doc(String(o.id)), o, { merge: true }));
+            oldIds.forEach(id => { if (!newIds.has(id)) batch.delete(db().collection('orders').doc(id)); });
+            await batch.commit();
+        },
+        async placeOrder(order) {
+            const cleanOrder = {
+                id: String(order.id),
+                name: String(order.name || '').trim(),
+                phone: String(order.phone || '').trim(),
+                city: String(order.city || '').trim(),
+                address: String(order.address || '').trim(),
+                payment: String(order.payment || 'Cash on Delivery').trim(),
+                trx: String(order.trx || 'N/A').trim(),
+                items: String(order.items || '').trim(),
+                subtotal: Number(order.subtotal || 0),
+                delivery: Number(order.delivery || 0),
+                total: Number(order.total || 0),
+                date: String(order.date || '').trim(),
+                status: 'Pending Confirmation',
+                createdAt: Number(order.createdAt || Date.now())
+            };
+            if (!db()) throw new Error('Firebase config missing in config.js');
+            await db().collection('orders').doc(cleanOrder.id).set(cleanOrder);
+            cacheOrders = [cleanOrder, ...cacheOrders.filter(x => x.id !== cleanOrder.id)];
+            localStorage.setItem('alqab_cust_orders', JSON.stringify(cacheOrders));
+            return cleanOrder;
+        },
+        async startAdmin() {
+            if (!db()) return;
+            db().collection('orders').orderBy('createdAt', 'desc').onSnapshot(snap => {
+                cacheOrders = snap.docs.map(d => d.data());
+                localStorage.setItem('alqab_cust_orders', JSON.stringify(cacheOrders));
+                if (typeof window.AlqabDB.onChange === 'function') window.AlqabDB.onChange();
+            });
+        },
+        getReviews() { return cacheReviews; },
+        saveReviews(r) {
+            cacheReviews = r;
+            localStorage.setItem('alqab_reviews', JSON.stringify(r));
+        }
+    };
+})();
