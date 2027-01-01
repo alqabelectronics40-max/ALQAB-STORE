@@ -95,7 +95,7 @@ firebase.initializeApp({
     appId: "1:909460672428:web:53a3afdc371981f357b409"
 });
 const fdb = firebase.firestore();
-const cache = { products: [], orders: [], settings: {}, admin: false };
+const cache = { products: [], orders: [], settings: {}, private: {}, admin: false };
 const fail = e => { console.error(e); alert('Save/load failed: ' + e.message); };
 function sync(col, before, after) {
     after.forEach(x => {
@@ -110,6 +110,9 @@ window.AlqabDB = {
     onChange() {},
     getSettings() { return Object.assign({}, window.ALQAB_CONFIG, cache.settings); },
     saveSettings(obj) { cache.settings = obj; fdb.doc('settings/shop').set(obj).catch(fail); },
+    getPrivate(id) { return cache.private[id] || {}; },
+    savePrivate(id, d) { cache.private[id] = d; fdb.collection('private').doc(String(id)).set(d).catch(fail); },
+    deletePrivate(id) { delete cache.private[id]; fdb.collection('private').doc(String(id)).delete().catch(fail); },
     getProducts() { return copy(cache.products); },
     saveProducts(list) { const before = cache.products; cache.products = copy(list); sync('products', before, list); },
     getOrders() { return cache.admin ? copy(cache.orders) : JSON.parse(localStorage.getItem('alqab_cust_orders') || '[]'); },
@@ -129,6 +132,7 @@ window.AlqabDB = {
             b.set(fdb.doc('settings/shop'), window.ALQAB_CONFIG);
             await b.commit();
         }
+        fdb.collection('private').onSnapshot(s => { cache.private = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); this.onChange(); }, fail);
         fdb.collection('orders').onSnapshot(s => {
             cache.orders = s.docs.map(d => d.data()).sort((a, b) => b.createdAt - a.createdAt);
             this.onChange();
@@ -151,7 +155,8 @@ window.AlqabDB = {
             data: {
                 products: productsSnap.docs.map(d => d.data()),
                 orders: ordersSnap.docs.map(d => d.data()),
-                settings: settingsSnap.exists ? settingsSnap.data() : {}
+                settings: settingsSnap.exists ? settingsSnap.data() : {},
+                private: cache.private
             }
         };
     },
@@ -185,6 +190,7 @@ window.AlqabDB = {
         await writeCollection('products', data.products);
         await writeCollection('orders', data.orders);
         await fdb.doc('settings/shop').set(data.settings);
+        for (const [id, d] of Object.entries(data.private || {})) await fdb.collection('private').doc(id).set(d);
         cache.products = copy(data.products);
         cache.orders = copy(data.orders);
         cache.settings = copy(data.settings);

@@ -553,7 +553,7 @@ img{max-width:100%}
 
         /* Shared Store Data */
         const settings = AlqabDB.getSettings();
-        let products = AlqabDB.getProducts();
+        let products = AlqabDB.getProducts().filter(p=>!p.hidden);
         let cart = JSON.parse(localStorage.getItem('alqab_cust_cart') || '[]');
         let myOrders = AlqabDB.getOrders();
         let customReviews = AlqabDB.getReviews();
@@ -577,7 +577,7 @@ img{max-width:100%}
         function starsTxt(s) { const f=Math.round(Number(s)); return '★'.repeat(f)+'☆'.repeat(5-f); }
         function renderCategories() { document.getElementById('categoryRow').innerHTML = CATEGORIES.map(c=>`<button class="cat-pill ${currentCat===c?'active':''}" onclick="currentCat='${c}';renderCategories();renderProducts();">${c}</button>`).join(''); }
         function renderProducts() {
-            products = AlqabDB.getProducts();
+            products = AlqabDB.getProducts().filter(p=>!p.hidden);
             const q=(document.getElementById('searchInput').value||'').toLowerCase(), sort=document.getElementById('sortSelect').value;
             let list = products.filter(p => Number(p.price)>0 && (currentCat==='All'||p.cat===currentCat) && (p.name.toLowerCase().includes(q)||p.desc.toLowerCase().includes(q)||p.cat.toLowerCase().includes(q)));
             if(sort==='low-high') list.sort((a,b)=>a.price-b.price);
@@ -620,6 +620,7 @@ img{max-width:100%}
                 <div class="gallery-stage"><div class="gallery-main-icon">${cur.emoji}</div><strong>${cur.title}</strong><div style="font-size:11px;color:var(--text-secondary);">${cur.note}</div></div>
                 <div class="thumbs-row">${photos.map((ph,i)=>`<div class="thumb-card ${i===pIdx?'active':''}" onclick="openDetailModal(${p.id},${i})"><div>${ph.emoji}</div><div style="font-size:11px;font-weight:700;">Photo ${i+1}</div></div>`).join('')}</div>
                 <p style="font-size:13px;line-height:1.55;margin-bottom:12px;">${p.desc}</p>
+                ${[p.condition,p.pta,p.warranty&&"Warranty: "+p.warranty].filter(Boolean).length?`<p style="font-size:13px;font-weight:700;margin-bottom:10px;">${[p.condition,p.pta,p.warranty&&"Warranty: "+p.warranty].filter(Boolean).join(" | ")}</p>`:""}
                 <div class="specs-box"><strong>Specifications:</strong><br>${p.specs||'Tested quality product.'}</div>
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
                     <div style="font-size:24px;font-weight:800;color:var(--accent);">${p.oldPrice>p.price?`<del style="display:block;font-size:13px;color:var(--text-secondary);">${AlqabDB.formatPKR(p.oldPrice)}</del>`:''}${AlqabDB.formatPKR(p.price)}</div>
@@ -649,14 +650,25 @@ img{max-width:100%}
         function addToCart(id) {
             const p = products.find(i=>i.id===id); if(!p) return;
             const ex = cart.find(c=>c.id===id);
+            if((ex?ex.qty:0)>=p.stock) return showToast(p.stock>0?'Sirf '+p.stock+' stock mein hain':'Out of stock');
             if(ex) ex.qty+=1; else cart.push({id:p.id, name:p.name, price:p.price, icon:p.icon||'📱', qty:1});
             localStorage.setItem('alqab_cust_cart', JSON.stringify(cart)); updateCartUI(); showToast(p.name+' added to cart');
         }
         function changeQty(id, d) {
             playClickSound('soft');
             const ex = cart.find(c=>c.id===id); if(!ex) return;
+            const pr=products.find(p=>p.id===id); if(d>0&&pr&&ex.qty>=pr.stock) return showToast('Itna hi stock hai');
             if(ex.qty+d<=0) cart=cart.filter(c=>c.id!==id); else ex.qty+=d;
             localStorage.setItem('alqab_cust_cart', JSON.stringify(cart)); updateCartUI();
+        }
+        // cart ko live rate aur stock ke mutabiq rakho
+        function syncCart(){
+            if(!products.length) return false;
+            const before=JSON.stringify(cart);
+            cart=cart.flatMap(c=>{const p=products.find(x=>x.id===c.id); return p&&p.stock>0?[{...c,name:p.name,price:p.price,qty:Math.min(c.qty,p.stock)}]:[];});
+            const changed=JSON.stringify(cart)!==before;
+            if(changed){localStorage.setItem('alqab_cust_cart',JSON.stringify(cart));updateCartUI();}
+            return changed;
         }
         function updateCartUI() {
             document.getElementById('cartCount').textContent = cart.reduce((s,i)=>s+i.qty,0);
@@ -689,7 +701,7 @@ img{max-width:100%}
             note.textContent=mode==='half'?'Is order par COD nahi. Abhi '+f(adv)+' bhejein, baqi '+f(total-adv)+' delivery par dein.':'Is order par COD nahi. Poori payment '+f(total)+' pehle bhejein.';
         }
         function openCheckoutModal() {
-            if(!cart.length) return showToast('Cart is empty!');
+            syncCart(); if(!cart.length) return showToast('Cart is empty!');
             applyPayRule(); refreshCheckoutTotal();
             toggleCart(false); document.getElementById('checkoutModal').classList.add('open');
         }
@@ -707,6 +719,8 @@ img{max-width:100%}
         }
         async function confirmOrder(e) {
             e.preventDefault(); playClickSound('confirm');
+            if(syncCart()){ refreshCheckoutTotal(); return showToast('Rate ya stock badla hai, total dobara check karein'); }
+            if(!cart.length) return showToast('Cart is empty!');
             const subtotal = cart.reduce((s,i)=>s+i.price*i.qty,0);
             const delivery = getDeliveryFee(document.getElementById('custCity').value);
             const total = subtotal + delivery;
@@ -724,6 +738,7 @@ img{max-width:100%}
                 trx: document.getElementById('custTrx').value.trim() || 'N/A',
                 items: cart.map(i=>`${i.name} (x${i.qty})`).join(', '),
                 subtotal, delivery, total,
+                lines: cart.map(i=>({id:i.id, qty:i.qty})),
                 date: new Date().toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'}),
                 status: 'Pending Confirmation'
             };
@@ -757,7 +772,7 @@ img{max-width:100%}
         setThemeButtons(savedTheme);
         document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇';
         renderCategories(); renderProducts(); updateCartUI(); showOffer();
-        AlqabDB.onChange = () => {products=AlqabDB.getProducts();renderProducts();showOffer();};
+        AlqabDB.onChange = () => {products = AlqabDB.getProducts().filter(p=>!p.hidden);renderProducts();showOffer();syncCart();};
         function watchMyOrders(){myOrders.forEach(o=>{if(o._watching)return;o._watching=true;firebase.firestore().collection('orders').doc(String(o.id)).onSnapshot(d=>{if(d.exists){const fresh=d.data();const a=JSON.parse(localStorage.getItem('alqab_cust_orders')||'[]');const i=a.findIndex(x=>x.id===fresh.id);if(i>=0){a[i]=fresh;localStorage.setItem('alqab_cust_orders',JSON.stringify(a));myOrders=a;if(document.getElementById('view-orders').classList.contains('active'))renderOrders();}}});});}
         watchMyOrders();
     </script>

@@ -182,7 +182,7 @@
                             <div class="input-group"><label>Emoji Icon</label><input class="neu-input" id="prodIcon" value="📱"></div>
                             <div class="input-group"><label>Model</label><input class="neu-input" id="prodModel" placeholder="e.g. A2638, 256GB"></div>
                             <div class="input-group"><label>Asli Photos (3 tak)</label><input type="file" class="neu-input" id="prodPhotos" accept="image/*" multiple onchange="pickPhotos(this)"><div id="photoPreview" style="display:flex;gap:8px;margin-top:8px;"></div></div>
-                            <div class="input-group"><label>Badge Text</label><input class="neu-input" id="prodBadge" value="New Arrival"></div>
+                            <div class="input-group"><label>Condition</label><select class="neu-select" id="prodCondition"><option value="">—</option><option value="New">New</option><option value="Used">Used</option><option value="Refurbished">Refurbished</option></select></div><div class="input-group"><label>PTA Status</label><select class="neu-select" id="prodPta"><option value="">—</option><option value="PTA Approved">PTA Approved</option><option value="Non PTA">Non PTA</option></select></div><div class="input-group"><label>Warranty</label><input class="neu-input" id="prodWarranty" placeholder="e.g. 7 din checking"></div><div class="input-group"><label>Khareed Rate (sirf admin)</label><input class="neu-input" id="prodCost" type="number" min="0"></div><div class="input-group"><label>IMEI (sirf admin, har line mein ek)</label><textarea class="neu-textarea" id="prodImei"></textarea></div><div class="input-group"><label>Badge Text</label><input class="neu-input" id="prodBadge" value="New Arrival"></div>
                         </div>
                         <div class="input-group"><label>Description *</label><textarea class="neu-textarea" id="prodDesc" required placeholder="Short customer-facing description"></textarea></div>
                         <div class="input-group"><label>Specifications</label><input class="neu-input" id="prodSpecs" placeholder="Model | Storage | Condition | Warranty"></div>
@@ -195,6 +195,7 @@
 
                 <div class="card">
                     <h3 style="font-size:20px;font-weight:800;margin-bottom:16px;">All Store Products</h3>
+                    <div class="form-grid" style="margin-bottom:14px;"><input class="neu-input" id="admSearch" placeholder="Naam ya model search karein" oninput="renderAdminProducts()"><select class="neu-select" id="admCat" onchange="renderAdminProducts()"><option value="">Sab categories</option><option>Phones</option><option>Watches</option><option>Accessories</option><option>Parts</option></select></div>
                     <div id="adminProductsList"></div>
                 </div>
             </section>
@@ -391,7 +392,7 @@
                 </div>`;
             }).join('');
         }
-        function updateOrderStatus(idx,status){playClick();const orders=AlqabDB.getOrders();if(orders[idx]){orders[idx].status=status;orders[idx].updatedAt=Date.now();AlqabDB.saveOrders(orders);renderAdminOrders();showToast('Order status updated');}}
+        function updateOrderStatus(idx,status){playClick();const orders=AlqabDB.getOrders();if(orders[idx]){orders[idx].status=status;orders[idx].updatedAt=Date.now();adjustStock(orders[idx]);AlqabDB.saveOrders(orders);renderAdminOrders();showToast('Order status updated');}}
         function confirmOrderStatus(idx){updateOrderStatus(idx,'Confirmed');}
         function deleteOrder(idx) {
             if(!confirm('Delete this order?')) return;
@@ -399,10 +400,11 @@
         }
         function renderAdminProducts() {
             updateStats();
-            const prods = AlqabDB.getProducts();
+            const q = document.getElementById('admSearch').value.toLowerCase(), cat = document.getElementById('admCat').value;
+            const prods = AlqabDB.getProducts().filter(p => (!cat || p.cat===cat) && (p.name+' '+(p.model||'')).toLowerCase().includes(q));
             document.getElementById('adminProductsList').innerHTML = prods.map(p=>`<div class="item-row">
-                <div><strong>${p.images&&p.images[0]?`<img src="${p.images[0]}" style="width:48px;height:48px;object-fit:cover;vertical-align:middle;border-radius:8px;">`:(p.icon||'📱')} ${p.name} ${p.model||''}</strong> <span class="badge">${p.cat}</span><br><span style="font-size:12px;color:var(--text-secondary);">${AlqabDB.formatPKR(p.price)} ${p.oldPrice>p.price?'(was '+AlqabDB.formatPKR(p.oldPrice)+')':''} | Stock: ${p.stock} | ${p.payMode==='full'?'Full advance':p.payMode==='half'?'50% advance':'COD'}</span></div>
-                <div style="display:flex;gap:8px;"><button class="btn-neu" onclick="editProduct(${p.id})">✎ Edit</button><button class="btn-danger" onclick="deleteProduct(${p.id})">🗑 Delete</button></div>
+                <div><strong>${p.images&&p.images[0]?`<img src="${p.images[0]}" style="width:48px;height:48px;object-fit:cover;vertical-align:middle;border-radius:8px;">`:(p.icon||'📱')} ${p.name} ${p.model||''}</strong> <span class="badge">${p.cat}</span><br><span style="font-size:12px;color:var(--text-secondary);">${AlqabDB.formatPKR(p.price)} ${p.oldPrice>p.price?'(was '+AlqabDB.formatPKR(p.oldPrice)+')':''} | Stock: ${p.stock} ${p.stock<=2?`<b style="color:var(--danger);">${p.stock>0?'Low stock':'Out of stock'}</b>`:''} ${p.hidden?'<b>| Hidden</b>':''} ${AlqabDB.getPrivate(p.id).cost?'| Munafa: '+AlqabDB.formatPKR(p.price-AlqabDB.getPrivate(p.id).cost):''} | ${p.payMode==='full'?'Full advance':p.payMode==='half'?'50% advance':'COD'}</span></div>
+                <div style="display:flex;gap:8px;"><button class="btn-neu" onclick="toggleHide(${p.id})">${p.hidden?'Show':'Hide'}</button><button class="btn-neu" onclick="duplicateProduct(${p.id})">Duplicate</button><button class="btn-neu" onclick="editProduct(${p.id})">✎ Edit</button><button class="btn-danger" onclick="deleteProduct(${p.id})">🗑 Delete</button></div>
             </div>`).join('');
         }
         let picked = [], busy = false;
@@ -440,6 +442,10 @@
             const old = prods.find(x=>x.id===obj.id) || {};
             obj.reviews = old.reviews || [];
             obj.payMode = document.getElementById('prodPayMode').value;
+            obj.condition = document.getElementById('prodCondition').value;
+            obj.pta = document.getElementById('prodPta').value;
+            obj.warranty = document.getElementById('prodWarranty').value.trim();
+            AlqabDB.savePrivate(obj.id, {cost:Number(document.getElementById('prodCost').value)||0, imei:document.getElementById('prodImei').value.trim()});
             obj.model = document.getElementById('prodModel').value.trim();
             obj.images = picked.length ? picked : (old.images || []);
             if(eid){ const i=prods.findIndex(x=>x.id===Number(eid)); if(i>=0) prods[i]=Object.assign({},prods[i],obj); }
@@ -451,6 +457,8 @@
             document.getElementById('editProdId').value = p.id;
             picked = []; document.getElementById('prodPhotos').value = ''; showPicked(p.images || []);
             document.getElementById('prodModel').value = p.model || '';
+            const pv = AlqabDB.getPrivate(p.id);
+            for (const [k,v] of Object.entries({prodCondition:p.condition, prodPta:p.pta, prodWarranty:p.warranty, prodCost:pv.cost, prodImei:pv.imei})) document.getElementById(k).value = v || '';
             document.getElementById('prodPayMode').value = p.payMode || 'cod';
             document.getElementById('prodFormTitle').textContent = 'Edit Product: ' + p.name;
             document.getElementById('prodName').value = p.name;
@@ -464,9 +472,31 @@
             document.getElementById('prodSpecs').value = p.specs||'';
             window.scrollTo({top:0,behavior:'smooth'});
         }
+        function toggleHide(id) { const l=AlqabDB.getProducts(), p=l.find(x=>x.id===id); if(!p) return; p.hidden=!p.hidden; AlqabDB.saveProducts(l); renderAdminProducts(); }
+        function duplicateProduct(id) {
+            const p=AlqabDB.getProducts().find(x=>x.id===id); if(!p) return;
+            editProduct(id); picked=[...(p.images||[])];
+            document.getElementById('editProdId').value=''; document.getElementById('prodImei').value='';
+            document.getElementById('prodFormTitle').textContent='Copy: '+p.name+' (badal kar Save karein)';
+        }
+        // Confirm par stock ghate, Cancel/Pending par wapas
+        function adjustStock(o) {
+            const need = ['Confirmed','Processing','Shipped','Delivered'].includes(o.status);
+            if (need === !!o.taken) return;
+            if (need && !o.lines) return;
+            const prods = AlqabDB.getProducts(), taken = [];
+            (need ? o.lines : o.taken).forEach(l => {
+                const p = prods.find(x => x.id === l.id); if (!p) return;
+                const q = need ? Math.min(p.stock, Math.max(0, Math.floor(l.qty)||0)) : l.qty;
+                p.stock += need ? -q : q; taken.push({id:l.id, qty:q});
+                if (need && q < l.qty) alert(p.name + ': stock kam hai, order check karein');
+            });
+            if (need) o.taken = taken; else delete o.taken;
+            AlqabDB.saveProducts(prods);
+        }
         function deleteProduct(id) {
             if(!confirm('Delete this product?')) return;
-            AlqabDB.saveProducts(AlqabDB.getProducts().filter(p=>p.id!==id)); renderAdminProducts(); showToast('Product deleted');
+            AlqabDB.saveProducts(AlqabDB.getProducts().filter(p=>p.id!==id)); AlqabDB.deletePrivate(id); renderAdminProducts(); showToast('Product deleted');
         }
         function resetProdForm() { picked = []; showPicked([]); document.getElementById('productForm').reset(); document.getElementById('editProdId').value=''; document.getElementById('prodFormTitle').textContent='Add New Product'; }
         function loadSettingsForm() {
