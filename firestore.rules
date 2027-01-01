@@ -3,7 +3,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Authorized Admin
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email == 'alqabelectronics40@gmail.com'
@@ -12,36 +11,14 @@ service cloud.firestore {
 
     function isValidOrderData(data, orderId) {
       return data.keys().hasAll([
-          'id',
-          'name',
-          'phone',
-          'city',
-          'address',
-          'payment',
-          'trx',
-          'items',
-          'subtotal',
-          'delivery',
-          'total',
-          'date',
-          'status',
-          'createdAt'
+          'id', 'name', 'phone', 'city', 'address', 'payment',
+          'trx', 'items', 'subtotal', 'delivery', 'total',
+          'date', 'status', 'createdAt'
         ])
         && data.keys().hasOnly([
-          'id',
-          'name',
-          'phone',
-          'city',
-          'address',
-          'payment',
-          'trx',
-          'items',
-          'subtotal',
-          'delivery',
-          'total',
-          'date',
-          'status',
-          'createdAt'
+          'id', 'name', 'phone', 'city', 'address', 'payment',
+          'trx', 'items', 'subtotal', 'delivery', 'total',
+          'date', 'status', 'createdAt'
         ])
         && data.id is string && data.id == orderId
         && data.name is string && data.name.size() > 0
@@ -62,26 +39,22 @@ service cloud.firestore {
         && (data.createdAt is timestamp || data.createdAt is int || data.createdAt is number);
     }
 
-    // Products: customers can view, only Admin can change
     match /products/{productId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
     }
 
-    // Shop settings: public read, Admin only write
     match /settings/{settingId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
     }
 
-    // Customer orders
     match /orders/{orderId} {
       allow read: if isAdmin();
       allow create: if isValidOrderData(request.resource.data, orderId);
       allow update, delete: if isAdmin();
     }
 
-    // Block access to every other collection
     match /{document=**} {
       allow read, write: if false;
     }
