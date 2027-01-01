@@ -172,15 +172,13 @@
             <section class="tab-section" id="tab-products">
                 <div class="card">
                     <div class="card-header"><h3 style="font-size:20px;font-weight:800;" id="prodFormTitle">Add New Product</h3></div>
-                    <button type="button" onclick="addSampleItems()" style="width:100%;padding:12px;margin-bottom:14px;border:0;border-radius:12px;background:#8a1538;color:#fff;font-weight:700;cursor:pointer">+ Add 10 sample items</button>
-                    <button type="button" onclick="addTestItems()" style="width:100%;padding:12px;margin-bottom:14px;border:2px solid #8a1538;border-radius:12px;background:#fff;color:#8a1538;font-weight:700;cursor:pointer">+ Add 3 test items</button>
                     <form id="productForm" onsubmit="saveProduct(event)">
                         <input type="hidden" id="editProdId">
                         <div class="form-grid">
                             <div class="input-group"><label>Product Name *</label><input class="neu-input" id="prodName" required placeholder="e.g. iPhone 13 Pro"></div>
                             <div class="input-group"><label>Category *</label><select class="neu-select" id="prodCat"><option>Phones</option><option>Watches</option><option>Accessories</option><option>Parts</option></select></div>
                             <div class="input-group"><label>Price (PKR) *</label><input type="number" class="neu-input" id="prodPrice" required placeholder="e.g. 145000"></div>
-                            <div class="input-group"><label>Old Price (PKR, optional)</label><input type="number" class="neu-input" id="prodOldPrice" placeholder="Original price"></div><div class="input-group"><label>Stock Qty *</label><input type="number" class="neu-input" id="prodStock" required value="5"></div>
+                            <div class="input-group"><label>Old Price (PKR, optional)</label><input type="number" class="neu-input" id="prodOldPrice" placeholder="Original price"></div><div class="input-group"><label>Payment Option *</label><select class="neu-select" id="prodPayMode"><option value="cod">Cash on Delivery available</option><option value="half">50% advance, 50% delivery par</option><option value="full">Poori payment advance</option></select></div><div class="input-group"><label>Stock Qty *</label><input type="number" class="neu-input" id="prodStock" required value="5"></div>
                             <div class="input-group"><label>Emoji Icon</label><input class="neu-input" id="prodIcon" value="📱"></div>
                             <div class="input-group"><label>Model</label><input class="neu-input" id="prodModel" placeholder="e.g. A2638, 256GB"></div>
                             <div class="input-group"><label>Asli Photos (3 tak)</label><input type="file" class="neu-input" id="prodPhotos" accept="image/*" multiple onchange="pickPhotos(this)"><div id="photoPreview" style="display:flex;gap:8px;margin-top:8px;"></div></div>
@@ -369,7 +367,7 @@
             list.innerHTML = orders.map((o, idx) => {
                 const isPend = String(o.status).includes('Pending');
                 const r = raw[idx];
-                const msg = encodeURIComponent(`Assalam-o-Alaikum ${r.name}! Your order *${r.id}* (${r.items}) total *${AlqabDB.formatPKR(o.total)}* from *${s.SHOP_NAME}* is CONFIRMED. Delivery time: ${s.DELIVERY_TEXT}. Thank you!`);
+                const msg = encodeURIComponent(`Assalam-o-Alaikum ${r.name}! Your order *${r.id}* (${r.items}) total *${AlqabDB.formatPKR(o.total)}* (Payment: ${r.payment}) from *${s.SHOP_NAME}* is CONFIRMED. Delivery time: ${s.DELIVERY_TEXT}. Thank you!`);
                 const waUrl = `https://wa.me/${AlqabDB.normalizePKPhone(o.phone)}?text=${msg}`;
                 return `<div class="item-row">
                     <div style="flex:1;min-width:240px;">
@@ -403,7 +401,7 @@
             updateStats();
             const prods = AlqabDB.getProducts();
             document.getElementById('adminProductsList').innerHTML = prods.map(p=>`<div class="item-row">
-                <div><strong>${p.images&&p.images[0]?`<img src="${p.images[0]}" style="width:48px;height:48px;object-fit:cover;vertical-align:middle;border-radius:8px;">`:(p.icon||'📱')} ${p.name} ${p.model||''}</strong> <span class="badge">${p.cat}</span><br><span style="font-size:12px;color:var(--text-secondary);">${AlqabDB.formatPKR(p.price)} ${p.oldPrice>p.price?'(was '+AlqabDB.formatPKR(p.oldPrice)+')':''} | Stock: ${p.stock}</span></div>
+                <div><strong>${p.images&&p.images[0]?`<img src="${p.images[0]}" style="width:48px;height:48px;object-fit:cover;vertical-align:middle;border-radius:8px;">`:(p.icon||'📱')} ${p.name} ${p.model||''}</strong> <span class="badge">${p.cat}</span><br><span style="font-size:12px;color:var(--text-secondary);">${AlqabDB.formatPKR(p.price)} ${p.oldPrice>p.price?'(was '+AlqabDB.formatPKR(p.oldPrice)+')':''} | Stock: ${p.stock} | ${p.payMode==='full'?'Full advance':p.payMode==='half'?'50% advance':'COD'}</span></div>
                 <div style="display:flex;gap:8px;"><button class="btn-neu" onclick="editProduct(${p.id})">✎ Edit</button><button class="btn-danger" onclick="deleteProduct(${p.id})">🗑 Delete</button></div>
             </div>`).join('');
         }
@@ -441,6 +439,7 @@
             };
             const old = prods.find(x=>x.id===obj.id) || {};
             obj.reviews = old.reviews || [];
+            obj.payMode = document.getElementById('prodPayMode').value;
             obj.model = document.getElementById('prodModel').value.trim();
             obj.images = picked.length ? picked : (old.images || []);
             if(eid){ const i=prods.findIndex(x=>x.id===Number(eid)); if(i>=0) prods[i]=Object.assign({},prods[i],obj); }
@@ -452,6 +451,7 @@
             document.getElementById('editProdId').value = p.id;
             picked = []; document.getElementById('prodPhotos').value = ''; showPicked(p.images || []);
             document.getElementById('prodModel').value = p.model || '';
+            document.getElementById('prodPayMode').value = p.payMode || 'cod';
             document.getElementById('prodFormTitle').textContent = 'Edit Product: ' + p.name;
             document.getElementById('prodName').value = p.name;
             document.getElementById('prodCat').value = p.cat;
@@ -520,22 +520,5 @@
             try { await AlqabDB.startAdmin(); bootAdmin(); } catch (e) { alert(e.message); }
         });
     </script>
-<script>
-function addSampleItems(){
-  const list=[['20W Fast Charger','Accessories','🔌'],['10000mAh Power Bank','Accessories','🔋'],['Wireless Earbuds','Accessories','🎧'],['Bluetooth Neckband','Accessories','🎵'],['Smart Watch (Calling)','Watches','⌚'],['RGB Gaming Earphones','Accessories','🎮'],['Mini Selfie Ring Light','Accessories','💡'],['Car Phone Holder','Accessories','🚗'],['Type-C Braided Cable','Accessories','🔗'],['Tempered Glass Protector','Parts','🛡️']];
-  const prods=AlqabDB.getProducts(), have=new Set(prods.map(p=>p.name));
-  const add=list.filter(x=>!have.has(x[0])).map((x,n)=>({id:Date.now()+n,name:x[0],cat:x[1],icon:x[2],price:0,stock:0,badge:'New',desc:x[0]+' from ALQAB Mobile.',specs:'Ask us for details.',photos:[{emoji:x[2],title:'Main View',note:''}]}));
-  if(!add.length) return showToast('Sample items pehle se mojood hain');
-  AlqabDB.saveProducts(prods.concat(add)); renderAdminProducts(); showToast(add.length+' items added. Price aur stock set karein.');
-}
-</script>
-<script>
-function addTestItems(){
-  const prods=AlqabDB.getProducts(), have=new Set(prods.map(p=>p.name));
-  const add=[['TEST Fast Charger','🔌'],['TEST Earbuds','🎧'],['TEST Smart Watch','⌚']].filter(x=>!have.has(x[0])).map((x,n)=>({id:Date.now()+100+n,name:x[0],cat:n===2?'Watches':'Accessories',icon:x[1],price:10*(n+1),stock:5,badge:'Test',desc:'Sirf testing ke liye. Order na karein.',specs:'Test item',photos:[{emoji:x[1],title:'Main View',note:''}]}));
-  if(!add.length) return showToast('Test items pehle se mojood hain');
-  AlqabDB.saveProducts(prods.concat(add)); renderAdminProducts(); showToast('Test items add ho gaye');
-}
-</script>
 </body>
 </html>

@@ -452,6 +452,7 @@ img{max-width:100%}
                         <div class="pay-option" data-method="JazzCash" onclick="playClickSound('soft'); selectPayment(this)">📱<div class="pay-label">JazzCash</div></div>
                     </div>
                     <div class="wallet-info-box" id="walletInfoBox"></div>
+                    <p id="payNote" style="display:none;margin-top:10px;font-size:13px;font-weight:700;color:var(--accent);"></p>
                 </div>
                 <div class="input-group" id="trxGroup" style="display:none;"><label>Transaction ID / Sender Number</label><input type="text" class="neu-input" id="custTrx" placeholder="e.g. TRX-12345678"></div>
                 <div class="total-row" style="margin:18px 0 14px;padding:12px 16px;background:var(--bg-main);border-radius:16px;box-shadow:var(--shadow-inset-sm);">
@@ -622,7 +623,7 @@ img{max-width:100%}
                 <div class="specs-box"><strong>Specifications:</strong><br>${p.specs||'Tested quality product.'}</div>
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
                     <div style="font-size:24px;font-weight:800;color:var(--accent);">${p.oldPrice>p.price?`<del style="display:block;font-size:13px;color:var(--text-secondary);">${AlqabDB.formatPKR(p.oldPrice)}</del>`:''}${AlqabDB.formatPKR(p.price)}</div>
-                    <div style="display:flex;gap:10px;"><a href="${wa}" target="_blank" class="btn-neu">💬 WhatsApp</a><button class="btn-accent" style="position:sticky;bottom:8px;" onclick="playClickSound('cart');addToCart(${p.id});closeDetailModal();">+ Add to Cart</button></div>
+                    <p style="font-size:13px;font-weight:700;margin-bottom:12px;">${PAY_TEXT[p.payMode]||PAY_TEXT.cod}</p><div style="display:flex;gap:10px;"><a href="${wa}" target="_blank" class="btn-neu">💬 WhatsApp</a><button class="btn-accent" style="position:sticky;bottom:8px;" onclick="playClickSound('cart');addToCart(${p.id});closeDetailModal();">+ Add to Cart</button></div>
                 </div>
                 <div class="reviews-section">
                     <h3 style="font-size:16px;font-weight:800;margin-bottom:10px;">Customer Reviews</h3>
@@ -666,11 +667,30 @@ img{max-width:100%}
         }
         function toggleCart(open) { document.getElementById('cartOverlay').classList.toggle('open',open); document.getElementById('cartDrawer').classList.toggle('open',open); }
         function getDeliveryFee(city){const live=AlqabDB.getSettings(),rates=live.DELIVERY_RATES||{};const key=String(city||'').trim().toLowerCase();const found=Object.keys(rates).find(k=>k.toLowerCase()===key);return found?Number(rates[found])||0:Number(live.DEFAULT_DELIVERY_FEE||0);}
-        function refreshCheckoutTotal(){const sub=cart.reduce((s,i)=>s+i.price*i.qty,0),fee=getDeliveryFee(document.getElementById('custCity').value);document.getElementById('checkoutTotal').textContent=AlqabDB.formatPKR(sub+fee)+' (incl. '+AlqabDB.formatPKR(fee)+' delivery)';}
+        function refreshCheckoutTotal(){const sub=cart.reduce((s,i)=>s+i.price*i.qty,0),fee=getDeliveryFee(document.getElementById('custCity').value);document.getElementById('checkoutTotal').textContent=AlqabDB.formatPKR(sub+fee)+' (incl. '+AlqabDB.formatPKR(fee)+' delivery)';updatePayNote();}
         document.getElementById('custCity').addEventListener('input',refreshCheckoutTotal);
+        // Cart mein sab se sakht payment rule poore order par lagta hai: full > half > cod
+        const PAY_TEXT={cod:'💵 Cash on Delivery available',half:'💳 50% advance, baqi 50% delivery par',full:'💳 Poori payment advance (COD nahi)'};
+        function cartPayMode(){const m=cart.map(i=>(AlqabDB.getProducts().find(p=>p.id===i.id)||{}).payMode);return m.includes('full')?'full':m.includes('half')?'half':'cod';}
+        const advanceFor=total=>cartPayMode()==='half'?Math.ceil(total/2):total;
+        function applyPayRule(){
+            const mode=cartPayMode(), cod=document.querySelector('.pay-option[data-method="Cash on Delivery"]');
+            cod.style.display=mode==='cod'?'':'none';
+            const pick=(mode!=='cod'&&selectedPayment==='Cash on Delivery')?document.querySelector('.pay-option[data-method="JazzCash"]'):document.querySelector('.pay-option[data-method="'+selectedPayment+'"]');
+            selectPayment(pick);
+        }
+        function updatePayNote(){
+            const note=document.getElementById('payNote'), mode=cartPayMode();
+            const total=cart.reduce((s,i)=>s+i.price*i.qty,0)+getDeliveryFee(document.getElementById('custCity').value);
+            const adv=advanceFor(total), f=AlqabDB.formatPKR;
+            const online=selectedPayment!=='Cash on Delivery';
+            document.getElementById('custTrx').required=online;
+            note.style.display=mode==='cod'?'none':'block';
+            note.textContent=mode==='half'?'Is order par COD nahi. Abhi '+f(adv)+' bhejein, baqi '+f(total-adv)+' delivery par dein.':'Is order par COD nahi. Poori payment '+f(total)+' pehle bhejein.';
+        }
         function openCheckoutModal() {
             if(!cart.length) return showToast('Cart is empty!');
-            refreshCheckoutTotal();
+            applyPayRule(); refreshCheckoutTotal();
             toggleCart(false); document.getElementById('checkoutModal').classList.add('open');
         }
         function closeCheckoutModal() { document.getElementById('checkoutModal').classList.remove('open'); }
@@ -683,19 +703,24 @@ img{max-width:100%}
             else if(selectedPayment==='Bank Transfer'){ box.innerHTML='<strong>Bank Transfer:</strong><br>'+s.BANK_DETAILS; box.classList.add('show'); trx.style.display='block'; }
             else if(selectedPayment==='JazzCash'){ box.innerHTML='<strong>JazzCash:</strong> Send to '+s.JAZZCASH_NUMBER; box.classList.add('show'); trx.style.display='block'; }
             else { box.innerHTML='<strong>EasyPaisa:</strong> Send to '+s.EASYPAISA_NUMBER; box.classList.add('show'); trx.style.display='block'; }
+            updatePayNote();
         }
         async function confirmOrder(e) {
             e.preventDefault(); playClickSound('confirm');
             const subtotal = cart.reduce((s,i)=>s+i.price*i.qty,0);
             const delivery = getDeliveryFee(document.getElementById('custCity').value);
             const total = subtotal + delivery;
+            const payMode = cartPayMode();
+            if(payMode!=='cod' && selectedPayment==='Cash on Delivery'){ applyPayRule(); return showToast('Is order par COD available nahi'); }
+            const adv = advanceFor(total);
+            const paymentText = payMode==='half' ? selectedPayment+' - 50% advance '+AlqabDB.formatPKR(adv)+', baqi '+AlqabDB.formatPKR(total-adv)+' delivery par' : payMode==='full' ? selectedPayment+' - poori payment advance' : selectedPayment;
             const order = {
                 id: 'ALQ-' + Math.floor(10000+Math.random()*90000),
                 name: document.getElementById('custName').value.trim(),
                 phone: document.getElementById('custPhone').value.trim(),
                 city: document.getElementById('custCity').value.trim(),
                 address: document.getElementById('custAddress').value.trim(),
-                payment: selectedPayment,
+                payment: paymentText,
                 trx: document.getElementById('custTrx').value.trim() || 'N/A',
                 items: cart.map(i=>`${i.name} (x${i.qty})`).join(', '),
                 subtotal, delivery, total,
@@ -710,7 +735,7 @@ img{max-width:100%}
             cart = []; localStorage.setItem('alqab_cust_cart', '[]'); updateCartUI();
             document.getElementById('checkoutForm').reset(); closeCheckoutModal();
             document.getElementById('successOrderSummary').innerHTML = `<strong>Order ID:</strong> ${order.id}<br><strong>Name:</strong> ${order.name}<br><strong>Phone:</strong> ${order.phone}<br><strong>Address:</strong> ${order.address}, ${order.city}<br><strong>Payment:</strong> ${order.payment}<br><strong>Items:</strong> ${order.items}<br><strong>Total:</strong> <strong style="color:var(--accent);">${AlqabDB.formatPKR(order.total)}</strong>`;
-            document.getElementById('successWhatsApp').href = `https://wa.me/${AlqabDB.normalizePKPhone(AlqabDB.getSettings().SHOP_WHATSAPP)}?text=${encodeURIComponent('New order '+order.id+'\nName: '+order.name+'\nPhone: '+order.phone+'\nCity: '+order.city+'\nAddress: '+order.address+'\nItems: '+order.items+'\nSubtotal: '+AlqabDB.formatPKR(order.subtotal)+'\nDelivery: '+AlqabDB.formatPKR(order.delivery)+'\nTotal: '+AlqabDB.formatPKR(order.total))}`;
+            document.getElementById('successWhatsApp').href = `https://wa.me/${AlqabDB.normalizePKPhone(AlqabDB.getSettings().SHOP_WHATSAPP)}?text=${encodeURIComponent('New order '+order.id+'\nName: '+order.name+'\nPhone: '+order.phone+'\nCity: '+order.city+'\nAddress: '+order.address+'\nItems: '+order.items+'\nSubtotal: '+AlqabDB.formatPKR(order.subtotal)+'\nDelivery: '+AlqabDB.formatPKR(order.delivery)+'\nTotal: '+AlqabDB.formatPKR(order.total)+'\nPayment: '+order.payment+'\nTRX: '+order.trx)}`;
             document.getElementById('successModal').classList.add('open');
         }
         function closeSuccessModal() { document.getElementById('successModal').classList.remove('open'); switchView('orders'); }
